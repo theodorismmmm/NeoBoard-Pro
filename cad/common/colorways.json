@@ -1,0 +1,41 @@
+{
+  "author": "theodorismmmm",
+  "colorways": {
+    "silver_white": {
+      "label": "Silver / White",
+      "case": [209, 214, 219],
+      "accent": [242, 242, 247],
+      "weight": [184, 189, 194],
+      "keycap_alpha": [245, 245, 250],
+      "keycap_mod": [199, 204, 214],
+      "legend": [38, 38, 46]
+    },
+    "space_grey": {
+      "label": "Space Grey",
+      "case": [89, 94, 102],
+      "accent": [140, 145, 153],
+      "weight": [46, 46, 51],
+      "keycap_alpha": [107, 112, 122],
+      "keycap_mod": [56, 61, 71],
+      "legend": [235, 237, 242]
+    },
+    "deep_blue": {
+      "label": "Deep Blue",
+      "case": [31, 56, 107],
+      "accent": [51, 115, 191],
+      "weight": [20, 26, 41],
+      "keycap_alpha": [224, 230, 240],
+      "keycap_mod": [36, 71, 133],
+      "legend": [26, 31, 46]
+    },
+    "retro_beige": {
+      "label": "Retro Beige / Orange",
+      "case": [219, 199, 158],
+      "accent": [230, 107, 46],
+      "weight": [140, 89, 46],
+      "keycap_alpha": [237, 224, 199],
+      "keycap_mod": [224, 115, 51],
+      "legend": [64, 46, 26]
+    }
+  }
+}

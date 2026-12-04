@@ -1,0 +1,49 @@
+if SHIELD_THEKEYBOARD
+
+config ZMK_KEYBOARD_NAME
+	default "The Keyboard"
+
+config ZMK_DISPLAY
+	default y
+
+if ZMK_DISPLAY
+
+config SPI
+	default y
+
+config ZMK_DISPLAY_STATUS_SCREEN_BUILT_IN
+	default y
+
+config ZMK_WIDGET_BATTERY_STATUS
+	default y
+
+config ZMK_WIDGET_LAYER_STATUS
+	default y
+
+config ZMK_WIDGET_OUTPUT_STATUS
+	default y
+
+config ZMK_WIDGET_WPM_STATUS
+	default y
+
+config LV_Z_VDB_SIZE
+	default 64
+
+config LV_COLOR_16_SWAP
+	default y
+
+endif
+
+config EC11
+	default y
+
+config EC11_TRIGGER_GLOBAL_THREAD
+	default y
+
+config ZMK_BATTERY_REPORTING
+	default y
+
+config ZMK_RGB_UNDERGLOW
+	default n
+
+endif

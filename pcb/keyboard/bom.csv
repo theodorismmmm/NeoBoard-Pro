@@ -1,0 +1,18 @@
+Reference,Quantity,Value,Footprint,Manufacturer,MPN,Approx_USD,Description
+SW1-SW84,84,Kailh MX Hotswap Socket,Socket_Keyboard_CherryMX,Kailh,PG1511-02,0.35,MX hotswap socket Gateron Ink Black V2 compatible
+D1-D84,84,1N4148W,D_SOD-123,Diodes Inc,1N4148W-7-F,0.03,Matrix scan diode SOD-123
+U1,1,E73-2G4M08S1C,Ebyte_E73-2G4M08S1C,Ebyte,E73-2G4M08S1C,6.50,nRF52840 BLE module nice!nano compatible footprint
+U2,1,BQ24075,VQFN-16,Texas Instruments,BQ24075RGTR,1.80,USB Li-Ion charger and power-path
+U3,1,DW01A+FS8205A,SOT-23-6,Fortune / OP,DW01A,0.15,LiPo protection IC + dual MOSFET
+J1,1,USB-C 16P,USB_C_Receptacle_USB2.0,GCT,USB4105-GF-A,0.90,USB-C charging and wired data
+J2,1,Pogo 6P Magnetic,Pogo_6Pin_2.54mm,CUI Devices,PPTC061LFBN-RC,1.20,Sidebar interconnect I2C/UART/power
+BT1,1,JST-PH 2P,JST_PH_B2B-PH-K,JST,B2B-PH-K-S,0.25,LiPo pouch 3.7V 2000-4000mAh connector
+SW_PWR,1,SS12D00,SW_SPDT_PCM12,Taiwan Alpha,SS12D00G6,0.40,Main power switch
+SW_ENC,1,EC11,EC11E Vertical,ALPS Alpine,EC11E15244G1,1.10,Rotary encoder with switch
+DISP1,1,ST7789 1.3in IPS,PinHeader_1x08,Generic,ST7789-1.3-IPS,4.50,1.3 inch color IPS SPI display
+C1-C8,8,100nF 50V,C_0603,Murata,GRM188R71H104KA93D,0.05,Decoupling capacitors
+C9-C10,2,10uF 16V,C_0805,Samsung,CL21A106KOQNNNE,0.08,Bulk / charger input caps
+R1-R6,6,10k 1%,R_0603,Yageo,RC0603FR-0710KL,0.02,Pull-ups and charger programming
+R7,1,5.1k 1%,R_0603,Yageo,RC0603FR-075K1L,0.02,USB-C CC pulldown
+L1,1,Ferrite 600R,L_0603,Wurth,74279262,0.15,USB VBUS ferrite bead
+BT_PACK,1,LiPo 3.7V 3000mAh,Pouch,Generic,LP503759,8.00,Molded LiPo pouch with PCM

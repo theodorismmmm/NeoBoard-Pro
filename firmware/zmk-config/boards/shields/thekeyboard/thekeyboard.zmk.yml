@@ -1,0 +1,15 @@
+file_format: "1"
+id: thekeyboard
+name: The Keyboard
+type: shield
+url: https://github.com/theodorismmmm/the-keyboard
+requires:
+  - pro_micro
+features:
+  - keys
+  - display
+  - encoder
+  - underglow
+  - studio
+siblings:
+  - thekeyboard
