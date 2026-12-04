@@ -1,0 +1,25 @@
+Group,Item,Qty,Spec,Source,Approx_USD_each,Notes
+Case,Keyboard top shell,1,CNC 6063-T5 aluminum; bead-blasted; clear (silver) anodized; 303.75 x 128.25 mm; 4.0 deg wedge,cad/case/case.scad,95.0,0.7 mm diamond-cut top chamfer
+Case,Keyboard bottom plate,1,CNC 6063 aluminum 2.5 mm; silver anodized,cad/case/case_bottom.scad,18.0,6x M2 countersunk
+Case,Sidebar top shell,1,CNC 6063-T5 aluminum; bead-blasted; silver anodized; 74.2 x 128.25 mm,cad/sidebar/sidebar_case.scad,38.0,same wedge and chamfer
+Case,Sidebar bottom plate,1,CNC 6063 aluminum 2.5 mm; silver anodized,cad/sidebar/sidebar_bottom.scad,8.0,6x M2 countersunk
+Case,Knob,1,CNC 6061 aluminum D17 x 11 knurled; silver anodized,cad/knob/knob.scad,6.0,6 mm D-shaft
+Case,Switch plate,1,Aluminum 1.5 mm black anodized; ANSI 60%,cad/plate/plate.dxf,12.0,gasket strips + flex tabs
+Case,Sidebar plate,1,Aluminum 1.5 mm black anodized,cad/sidebar,4.0,
+Case,M2x5 countersunk screws,12,stainless,generic,0.05,
+Case,Rubber feet,8,D12 x 1 mm silicone,generic,0.1,
+Case,Gasket strips,1,Poron 3.5 x 2 mm,generic,3.0,
+Switches,Gateron Ink Black V2,67,linear 60 gf MX,Gateron,0.65,61 keyboard + 6 sidebar
+Switches,Plate-mount stabilizers,1,4x 2u-class + 1x 6.25u,Durock V2,18.0,Backspace / Enter / LShift / RShift / Space
+Keycaps,Cherry-profile PBT dye-sub set,1,61 + 6 keys; charcoal alphas with white legends; light-grey mods with dark legends,cad/keycaps + cad/legends,45.0,legend art from scripts/generate_textures.py
+Electronics,Keyboard PCB,1,2-layer 286.6 x 96.1 mm; 61 hotswap,pcb/keyboard,12.0,see pcb/keyboard/bom.csv
+Electronics,Sidebar PCB,1,2-layer 61.8 x 115.9 mm; 6 hotswap,pcb/sidebar,5.0,see pcb/sidebar/bom.csv
+Electronics,Mini screen,1,1.14in ST7789 IPS 240x135 SPI,generic,3.8,keyboard top strip
+Electronics,Sidebar main screen,1,2.4in ST7789V IPS 240x320 SPI,generic,7.5,
+Electronics,Sidebar OLED bar,1,2.23in SSD1305 OLED 128x32 I2C,Waveshare,9.5,
+Electronics,Rotary encoder,1,EC11 with push; 20 detents,Alps,1.1,
+Electronics,Keyboard LiPo,1,3.7 V 3000 mAh molded pouch with PCM,generic,8.0,
+Electronics,Sidebar LiPo,1,3.7 V 800 mAh molded pouch with PCM,generic,4.0,
+Join,N52 disc magnets,8,D6 x 3 mm nickel plated,generic,0.45,4 per side; opposite polarity
+Join,Alignment pins,2,D3 x 6 mm hardened steel dowel,generic,0.35,press fit in keyboard
+Join,Magnetic pogo connector,1,6P 2.54 mm spring male + flat female pair,generic,3.8,5V GND SDA SCL TX DETECT

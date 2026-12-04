@@ -8,3 +8,5 @@ docs/renders/_os_*.png
 *.swp
 .idea/
 .vscode/
+cad/legends/*.png
+cad/screens/*.png

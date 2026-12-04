@@ -1,10 +1,10 @@
-# the-keyboard
+# NeoBoard Pro
 
 - Author: **theodorismmmm**
-- Concept wireless 75% mechanical keyboard + magnetically detachable sidebar
+- Concept wireless 60% mechanical keyboard + magnetically detachable sidebar
 - Docs skeleton: [`docs/README.md`](docs/README.md)
 - Renders: [`docs/renders/`](docs/renders/)
-- Real black CAD renders: [`docs/renders/black/`](docs/renders/black/)
+- Silver CAD renders: [`docs/renders/silver/`](docs/renders/silver/)
 
 ## Quick map
 
@@ -15,11 +15,8 @@
 
 ## Colorways
 
-- Silver / white
-- Space grey
-- Deep blue
-- Retro beige / orange
-- Black anodized
+- Silver bead-blast anodized (main)
+- Concept art: space grey, deep blue, retro beige, silver / white
 
 ## Magnetic dock
 
