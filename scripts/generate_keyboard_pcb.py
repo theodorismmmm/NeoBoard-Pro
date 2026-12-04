@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import os
 import sys
 
@@ -32,149 +33,46 @@ from kicad_common import (
     write_text,
 )
 
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+LAYOUT = json.load(open(os.path.join(ROOT, "cad", "common", "layout60.json")))
 U = 19.05
-ORIGIN_X = 14.0
-ORIGIN_Y = 16.0
-BOARD_W = 322.0
-BOARD_H = 130.0
-OUT_DIR = "/workspace/pcb/keyboard"
-DOCS_DIR = "/workspace/docs/renders"
+WELL = LAYOUT["keyboard"]["well"]
+PCB_X0 = WELL[0] + 0.5
+PCB_TOP = WELL[1] + WELL[3] - 0.5
+BOARD_W = round(WELL[2] - 1.0, 3)
+BOARD_H = round(WELL[3] - 1.0, 3)
+N_ROWS = 5
+N_COLS = 14
+POS = json.load(open(os.path.join(os.path.dirname(__file__), "pcb60_positions.json")))
+ORIGIN_X = 4.0
+ORIGIN_Y = 4.0
+OUT_DIR = os.path.join(ROOT, "pcb", "keyboard")
+DOCS_DIR = os.path.join(ROOT, "docs", "renders")
 
 
 def key_layout():
-    rows = []
-    r0 = [
-        (0.0, "Esc"),
-        (1.25, "F1"),
-        (2.25, "F2"),
-        (3.25, "F3"),
-        (4.25, "F4"),
-        (5.5, "F5"),
-        (6.5, "F6"),
-        (7.5, "F7"),
-        (8.5, "F8"),
-        (9.75, "F9"),
-        (10.75, "F10"),
-        (11.75, "F11"),
-        (12.75, "F12"),
-        (14.0, "Del"),
-        (15.0, "Home"),
-    ]
-    rows.append((0, r0))
-    r1 = [
-        (0.0, "Grv"),
-        (1.0, "1"),
-        (2.0, "2"),
-        (3.0, "3"),
-        (4.0, "4"),
-        (5.0, "5"),
-        (6.0, "6"),
-        (7.0, "7"),
-        (8.0, "8"),
-        (9.0, "9"),
-        (10.0, "0"),
-        (11.0, "Min"),
-        (12.0, "Eql"),
-        (13.0, "BSP"),
-        (14.5, "PgUp"),
-        (15.5, "PgDn"),
-    ]
-    rows.append((1, r1))
-    r2 = [
-        (0.0, "Tab"),
-        (1.5, "Q"),
-        (2.5, "W"),
-        (3.5, "E"),
-        (4.5, "R"),
-        (5.5, "T"),
-        (6.5, "Y"),
-        (7.5, "U"),
-        (8.5, "I"),
-        (9.5, "O"),
-        (10.5, "P"),
-        (11.5, "Lb"),
-        (12.5, "Rb"),
-        (13.5, "Bsl"),
-        (15.0, "End"),
-    ]
-    rows.append((2, r2))
-    r3 = [
-        (0.0, "Caps"),
-        (1.75, "A"),
-        (2.75, "S"),
-        (3.75, "D"),
-        (4.75, "F"),
-        (5.75, "G"),
-        (6.75, "H"),
-        (7.75, "J"),
-        (8.75, "K"),
-        (9.75, "L"),
-        (10.75, "Sc"),
-        (11.75, "Qt"),
-        (12.75, "Ent"),
-        (15.0, "Prt"),
-    ]
-    rows.append((3, r3))
-    r4 = [
-        (0.0, "Ls"),
-        (2.25, "Z"),
-        (3.25, "X"),
-        (4.25, "C"),
-        (5.25, "V"),
-        (6.25, "B"),
-        (7.25, "N"),
-        (8.25, "M"),
-        (9.25, "Com"),
-        (10.25, "Dot"),
-        (11.25, "Sl"),
-        (12.25, "Rs"),
-        (14.0, "Up"),
-        (15.0, "Ins"),
-    ]
-    rows.append((4, r4))
-    r5 = [
-        (0.0, "LCtl"),
-        (1.25, "LGui"),
-        (2.5, "LAlt"),
-        (3.75, "Spc"),
-        (8.25, "RAlt"),
-        (9.5, "Menu"),
-        (10.75, "RCtl"),
-        (13.0, "Left"),
-        (14.0, "Down"),
-        (15.0, "Right"),
-    ]
-    rows.append((5, r5))
     keys = []
-    idx = 1
-    max_center = BOARD_W - 12.0
-    for row_i, items in rows:
-        for col_i, (u_offset, name) in enumerate(items):
-            x = ORIGIN_X + u_offset * U
-            if x > max_center:
-                raise ValueError(f"key {name} center {x:.2f} exceeds board {BOARD_W}")
-            y = ORIGIN_Y + row_i * U
-            keys.append(
-                {
-                    "ref": f"SW{idx}",
-                    "dref": f"D{idx}",
-                    "name": name,
-                    "x": x,
-                    "y": y,
-                    "row": row_i,
-                    "col": col_i,
-                    "idx": idx,
-                }
-            )
-            idx += 1
+    for idx, k in enumerate(LAYOUT["keys"], start=1):
+        keys.append(
+            {
+                "ref": f"SW{idx}",
+                "dref": f"D{idx}",
+                "name": k["id"],
+                "x": round(k["cx"] - PCB_X0, 4),
+                "y": round(PCB_TOP - k["cy"], 4),
+                "row": k["matrix"][0],
+                "col": k["matrix"][1],
+                "idx": idx,
+            }
+        )
     return keys
 
 
 def build_nets(keys):
     nets = []
-    for r in range(6):
+    for r in range(N_ROWS):
         nets.append(f"ROW{r}")
-    for c in range(16):
+    for c in range(N_COLS):
         nets.append(f"COL{c}")
     for k in keys:
         nets.append(f"SW{k['idx']}_MID")
@@ -226,7 +124,7 @@ def generate():
 
     write_text(os.path.join(OUT_DIR, "keyboard.kicad_pro"), kicad_pro("keyboard"))
 
-    sch = [sch_header("Wireless 75% Keyboard Main PCB")]
+    sch = [sch_header("Wireless 60% Keyboard Main PCB")]
     sch.append(f'\t(lib_symbols)\n')
     y_cursor = 20.0
     for i, k in enumerate(keys[:12]):
@@ -287,7 +185,7 @@ def generate():
             {"num": "S1", "name": "SW", "etype": "passive"},
             {"num": "S2", "name": "SW", "etype": "passive"},
         ]),
-        ("DISP1", "ST7789_1p3", 320, 90, [
+        ("DISP1", "ST7789_1p14", 320, 90, [
             {"num": "1", "name": "VCC", "etype": "power_in"},
             {"num": "2", "name": "GND", "etype": "power_in"},
             {"num": "3", "name": "SCL", "etype": "input"},
@@ -315,7 +213,7 @@ def generate():
     sch.append(sch_label("I2C_SCL", 165, 47.5))
     sch.append(sch_junction(165, 45))
     sch.append(
-        f'\t(text "75% wireless keyboard matrix + power + interconnect\\nAuthor: theodorismmmm\\n{len(keys)} MX hotswap switches"\n'
+        f'\t(text "60% wireless keyboard matrix + power + interconnect\\nAuthor: theodorismmmm\\n{len(keys)} MX hotswap switches"\n'
         f'\t\t(exclude_from_sim no) (at 50 150 0)\n'
         f'\t\t(effects (font (size 2 2) (thickness 0.3)) (justify left bottom))\n'
         f'\t\t(uuid "{uid()}"))\n'
@@ -323,7 +221,7 @@ def generate():
     sch.append(")\n")
     write_text(os.path.join(OUT_DIR, "keyboard.kicad_sch"), "".join(sch))
 
-    pcb = [pcb_header("Wireless 75% Keyboard Main PCB")]
+    pcb = [pcb_header("Wireless 60% Keyboard Main PCB")]
     pcb.append(net_block(nets))
     pcb.append(
         "\t(setup\n"
@@ -372,7 +270,7 @@ def generate():
 
     render_pads = []
     render_traces = []
-    silk_texts = [{"x": 8, "y": 6, "t": "theodorismmmm 75% KB", "side": "top"}]
+    silk_texts = [{"x": 8, "y": 6, "t": "theodorismmmm 60% KB", "side": "top"}]
     holes = []
     gerber_fcu = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
     gerber_bcu = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
@@ -383,11 +281,11 @@ def generate():
     gerber_edge = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
 
     col_bus_y = {}
-    for c in range(16):
+    for c in range(N_COLS):
         col_bus_y[c] = BOARD_H - 8.0 - (c % 4) * 1.2
 
     row_bus_x = {}
-    for r in range(6):
+    for r in range(N_ROWS):
         row_bus_x[r] = 6.0 + r * 1.2
 
     for k in keys:
@@ -483,18 +381,18 @@ def generate():
         gerber_fsilk.append(gerber_draw_line(k["x"] - 7, k["y"] + 7, k["x"] - 7, k["y"] - 7))
         silk_texts.append({"x": k["x"] - 3, "y": k["y"] - 8.5, "t": k["ref"], "side": "top"})
 
-    for c in range(16):
+    for c in range(N_COLS):
         ys = col_bus_y[c]
         pcb.append(segment(ORIGIN_X - 5, ys, BOARD_W - 40, ys, 0.3, "B.Cu", net_id[f"COL{c}"], f"COL{c}"))
         render_traces.append({"x1": ORIGIN_X - 5, "y1": ys, "x2": BOARD_W - 40, "y2": ys, "w": 0.35, "side": "bottom"})
         gerber_bcu.append(gerber_draw_line(ORIGIN_X - 5, ys, BOARD_W - 40, ys, 10))
-    for r in range(6):
+    for r in range(N_ROWS):
         xs = row_bus_x[r]
         pcb.append(segment(xs, ORIGIN_Y - 5, xs, BOARD_H - 20, 0.3, "F.Cu", net_id[f"ROW{r}"], f"ROW{r}"))
         render_traces.append({"x1": xs, "y1": ORIGIN_Y - 5, "x2": xs, "y2": BOARD_H - 20, "w": 0.35, "side": "top"})
         gerber_fcu.append(gerber_draw_line(xs, ORIGIN_Y - 5, xs, BOARD_H - 20, 10))
 
-    mcu_x, mcu_y = 292.0, 28.0
+    mcu_x, mcu_y = POS["mcu"]
     mcu_pads = []
     mcu_net_map = [
         ("1", -8.0, -5.0, "3V3"),
@@ -541,6 +439,7 @@ def generate():
         ("42", 5.5, 8.5, "COL15"),
         ("43", -6.5, -8.5, "DETECT"),
     ]
+    mcu_net_map = [m for m in mcu_net_map if m[3] in net_id]
     for num, px, py, nname in mcu_net_map:
         mcu_pads.append(
             {
@@ -569,7 +468,7 @@ def generate():
         )
     )
     silk_texts.append({"x": mcu_x - 6, "y": mcu_y - 10, "t": "U1 nRF52840", "side": "top"})
-    for r in range(6):
+    for r in range(N_ROWS):
         pcb.append(
             route_manhattan(
                 [(mcu_x - 10.5, mcu_y - 5.0 + r * 2.0), (row_bus_x[r], mcu_y - 5.0 + r * 2.0), (row_bus_x[r], ORIGIN_Y)],
@@ -589,7 +488,7 @@ def generate():
                 "side": "top",
             }
         )
-    for c in range(16):
+    for c in range(N_COLS):
         if c <= 10:
             px, py = 10.5, -6.5 + c * 1.3
         else:
@@ -614,7 +513,7 @@ def generate():
             }
         )
 
-    chg_x, chg_y = 292.0, 55.0
+    chg_x, chg_y = POS["chg"]
     chg_map = [
         ("1", -3.0, -2.5, "VBUS"),
         ("2", -1.0, -2.5, "VSYS"),
@@ -653,7 +552,7 @@ def generate():
         )
     )
 
-    usb_x, usb_y = 308.0, 8.0
+    usb_x, usb_y = POS["usb"]
     usb_map = [
         ("A1", -4.0, 2.0, "GND"),
         ("A4", -1.5, 2.0, "VBUS"),
@@ -694,7 +593,7 @@ def generate():
         )
     )
 
-    enc_x, enc_y = 305.0, 42.0
+    enc_x, enc_y = POS["enc"]
     enc_map = [
         ("A", -3.5, 3.5, "ENC_A"),
         ("B", 0.0, 3.5, "ENC_B"),
@@ -744,7 +643,7 @@ def generate():
     )
     silk_texts.append({"x": enc_x - 4, "y": enc_y - 8, "t": "ENC", "side": "top"})
 
-    disp_x, disp_y = 292.0, 78.0
+    disp_x, disp_y = POS["disp"]
     disp_map = [
         ("1", -6.0, 4.0, "3V3"),
         ("2", -4.0, 4.0, "GND"),
@@ -773,7 +672,7 @@ def generate():
     pcb.append(
         generic_smd_ic(
             "DISP1",
-            "ST7789_1p3_IPS",
+            "ST7789_1p14_IPS",
             "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
             disp_x,
             disp_y,
@@ -782,10 +681,10 @@ def generate():
             silk_h=24,
         )
     )
-    silk_texts.append({"x": disp_x - 10, "y": disp_y - 10, "t": "1.3in ST7789", "side": "top"})
+    silk_texts.append({"x": disp_x - 10, "y": disp_y - 10, "t": "1.14in ST7789", "side": "top"})
     render_pads.append({"x": disp_x, "y": disp_y - 4, "sx": 14, "sy": 10, "shape": "rect", "side": "top", "mask": False})
 
-    bat_x, bat_y = 292.0, 108.0
+    bat_x, bat_y = POS["bat"]
     bat_pads = [
         {"num": "1", "x": -2.0, "y": 0.0, "sx": 1.5, "sy": 2.0, "net_id": net_id["BAT_P"], "net_name": "BAT_P"},
         {"num": "2", "x": 2.0, "y": 0.0, "sx": 1.5, "sy": 2.0, "net_id": net_id["BAT_N"], "net_name": "BAT_N"},
@@ -806,7 +705,7 @@ def generate():
         )
     )
 
-    pwr_x, pwr_y = 308.0, 108.0
+    pwr_x, pwr_y = POS["pwr"]
     pwr_pads = [
         {"num": "1", "x": -2.5, "y": 0.0, "sx": 1.2, "sy": 1.8, "net_id": net_id["BAT_P"], "net_name": "BAT_P"},
         {"num": "2", "x": 0.0, "y": 0.0, "sx": 1.2, "sy": 1.8, "net_id": net_id["VBAT"], "net_name": "VBAT"},
@@ -828,7 +727,7 @@ def generate():
         )
     )
 
-    pogo_x, pogo_y = 316.0, 70.0
+    pogo_x, pogo_y = POS["pogo"]
     pogo_map = [
         ("1", 0.0, -7.5, "SIDE_5V"),
         ("2", 0.0, -4.5, "GND"),
@@ -879,7 +778,7 @@ def generate():
     )
     silk_texts.append({"x": pogo_x - 10, "y": pogo_y - 12, "t": "SIDEBAR", "side": "top"})
 
-    prot_x, prot_y = 275.0, 108.0
+    prot_x, prot_y = POS["prot"]
     prot_pads = [
         {"num": "1", "x": -1.5, "y": -1.5, "sx": 0.7, "sy": 0.7, "net_id": net_id["BAT_P"], "net_name": "BAT_P"},
         {"num": "2", "x": 1.5, "y": -1.5, "sx": 0.7, "sy": 0.7, "net_id": net_id["GND"], "net_name": "GND"},
@@ -967,15 +866,24 @@ def generate():
             pcb.append(via(vx, vy, net_id[nname]))
             holes.append((vx, vy, 1))
 
+    keep = [(k["x"] - 9.8, k["y"] - 9.0, k["x"] + 10.2, k["y"] + 9.0) for k in keys]
+    for k, lk in zip(keys, LAYOUT["keys"]):
+        if lk["w_u"] >= 2:
+            off = 50.0 if lk["w_u"] >= 6 else 11.938
+            keep += [(k["x"] + sx - 4.5, k["y"] - 8.5, k["x"] + sx + 4.5, k["y"] + 8.5) for sx in (-off, off)]
     for gx in range(20, int(BOARD_W), 20):
         for gy in range(20, int(BOARD_H), 20):
+            gx2 = gx
+            gy2 = gy
+            if any(x0 <= gx2 <= x1 and y0 <= gy2 <= y1 for x0, y0, x1, y1 in keep):
+                continue
             pcb.append(via(float(gx), float(gy), net_id["GND"], size=0.6, drill=0.3))
             holes.append((float(gx), float(gy), 1))
             render_pads.append({"x": float(gx), "y": float(gy), "sx": 0.4, "sy": 0.4, "shape": "circle", "side": "both", "hole": 0.3})
 
     pcb.append(
-        f'\t(gr_text "theodorismmmm\\n75% Wireless MX\\nnRF52840 + BQ24075"\n'
-        f'\t\t(at 250 118 0)\n'
+        f'\t(gr_text "theodorismmmm\\n60% Wireless MX\\nnRF52840 + BQ24075"\n'
+        f'\t\t(at {BOARD_W / 2:.1f} {BOARD_H - 3:.1f} 0)\n'
         f'\t\t(layer "F.SilkS")\n'
         f'\t\t(uuid "{uid()}")\n'
         f'\t\t(effects (font (size 1.5 1.5) (thickness 0.2)) (justify left bottom))\n'
@@ -1004,7 +912,7 @@ def generate():
         {"Reference": "BT1", "Quantity": 1, "Value": "JST-PH 2P", "Footprint": "JST_PH_B2B-PH-K", "Manufacturer": "JST", "MPN": "B2B-PH-K-S", "Approx_USD": "0.25", "Description": "LiPo pouch 3.7V 2000-4000mAh connector"},
         {"Reference": "SW_PWR", "Quantity": 1, "Value": "SS12D00", "Footprint": "SW_SPDT_PCM12", "Manufacturer": "Taiwan Alpha", "MPN": "SS12D00G6", "Approx_USD": "0.40", "Description": "Main power switch"},
         {"Reference": "SW_ENC", "Quantity": 1, "Value": "EC11", "Footprint": "EC11E Vertical", "Manufacturer": "ALPS Alpine", "MPN": "EC11E15244G1", "Approx_USD": "1.10", "Description": "Rotary encoder with switch"},
-        {"Reference": "DISP1", "Quantity": 1, "Value": "ST7789 1.3in IPS", "Footprint": "PinHeader_1x08", "Manufacturer": "Generic", "MPN": "ST7789-1.3-IPS", "Approx_USD": "4.50", "Description": "1.3 inch color IPS SPI display"},
+        {"Reference": "DISP1", "Quantity": 1, "Value": "ST7789 1.14in IPS 240x135", "Footprint": "PinHeader_1x08", "Manufacturer": "Generic", "MPN": "ST7789-1.14-IPS", "Approx_USD": "3.80", "Description": "1.14 inch color IPS SPI display"},
         {"Reference": "C1-C8", "Quantity": 8, "Value": "100nF 50V", "Footprint": "C_0603", "Manufacturer": "Murata", "MPN": "GRM188R71H104KA93D", "Approx_USD": "0.05", "Description": "Decoupling capacitors"},
         {"Reference": "C9-C10", "Quantity": 2, "Value": "10uF 16V", "Footprint": "C_0805", "Manufacturer": "Samsung", "MPN": "CL21A106KOQNNNE", "Approx_USD": "0.08", "Description": "Bulk / charger input caps"},
         {"Reference": "R1-R6", "Quantity": 6, "Value": "10k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0710KL", "Approx_USD": "0.02", "Description": "Pull-ups and charger programming"},

@@ -1,0 +1,32 @@
+{
+ "method": "2D axis-aligned bounding boxes of keycap bases (largest footprint) vs screen recesses, knob, LED and case key-well, in the tilted top-plate frame",
+ "keyboard": {
+  "keys": 61,
+  "cap_cap_overlaps": [],
+  "cap_obstacle_overlaps": [],
+  "caps_outside_well": [],
+  "min_gap_mm": {
+   "cap_to_cap": 0.95,
+   "cap_to_mini_screen": 3.925,
+   "cap_to_knob": 4.425,
+   "cap_to_well_wall": 1.375
+  },
+  "pass": true
+ },
+ "sidebar": {
+  "keys": 6,
+  "cap_cap_overlaps": [],
+  "cap_obstacle_overlaps": [],
+  "caps_outside_well": [],
+  "min_gap_mm": {
+   "cap_to_cap": 0.95,
+   "cap_to_big_screen": 18.225,
+   "cap_to_oled": 4.225,
+   "cap_to_led": 8.325,
+   "cap_to_well_wall": 1.375
+  },
+  "pass": true
+ },
+ "mini_screen_to_knob_gap_mm": 4.5,
+ "pass": true
+}

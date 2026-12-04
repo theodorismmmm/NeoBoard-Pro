@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import os
 import sys
 
@@ -32,35 +33,30 @@ from kicad_common import (
     write_text,
 )
 
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+LAYOUT = json.load(open(os.path.join(ROOT, "cad", "common", "layout60.json")))
 U = 19.05
-BOARD_W = 80.0
-BOARD_H = 130.0
-OUT_DIR = "/workspace/pcb/sidebar"
-DOCS_DIR = "/workspace/docs/renders"
+INSET = 6.2
+BOARD_W = round(LAYOUT["sidebar"]["width"] - 2 * INSET, 3)
+BOARD_H = round(LAYOUT["sidebar"]["depth"] - 2 * INSET, 3)
+PCB_TOP = LAYOUT["sidebar"]["depth"] - INSET
+POS = {"mcu": (31.0, 32.0), "reg": (12.0, 32.0), "pogo": (3.0, 58.05), "tft": (31.0, 19.0), "oled": (31.0, 47.0), "flash": (50.0, 32.0)}
+OUT_DIR = os.path.join(ROOT, "pcb", "sidebar")
+DOCS_DIR = os.path.join(ROOT, "docs", "renders")
 
 
 def key_layout():
     keys = []
-    start_x = 22.0
-    start_y = 22.0
-    positions = [
-        (0, 0, "M1"),
-        (1, 0, "M2"),
-        (0, 1, "M3"),
-        (1, 1, "M4"),
-        (0, 2, "M5"),
-        (1, 2, "M6"),
-    ]
-    for i, (cx, cy, name) in enumerate(positions, start=1):
+    for i, k in enumerate(LAYOUT["macro_keys"], start=1):
         keys.append(
             {
                 "ref": f"SW{i}",
                 "dref": f"D{i}",
-                "name": name,
-                "x": start_x + cx * U,
-                "y": start_y + cy * U,
-                "row": cy,
-                "col": cx,
+                "name": k["legend"][0],
+                "x": round(k["cx"] - INSET, 4),
+                "y": round(PCB_TOP - k["cy"], 4),
+                "row": k["matrix"][0],
+                "col": k["matrix"][1],
                 "idx": i,
             }
         )
@@ -169,7 +165,7 @@ def generate():
             {"num": "7", "name": "RST", "etype": "input"},
             {"num": "8", "name": "BL", "etype": "input"},
         ]),
-        ("OLED1", "SSD1306_0p96", 320, 40, [
+        ("OLED1", "SSD1305_2p23", 320, 40, [
             {"num": "1", "name": "GND", "etype": "power_in"},
             {"num": "2", "name": "VCC", "etype": "power_in"},
             {"num": "3", "name": "SCL", "etype": "input"},
@@ -182,7 +178,7 @@ def generate():
     sch.append(sch_label("GND", 165, 37.5))
     sch.append(sch_junction(165, 35))
     sch.append(
-        f'\t(text "Sidebar macro pad\\n6x MX + 2.4in TFT + 0.96 OLED\\nAuthor: theodorismmmm"\n'
+        f'\t(text "Sidebar macro pad\\n6x MX + 2.4in TFT + 2.23 OLED\\nAuthor: theodorismmmm"\n'
         f'\t\t(exclude_from_sim no) (at 40 130 0)\n'
         f'\t\t(effects (font (size 2 2) (thickness 0.3)) (justify left bottom))\n'
         f'\t\t(uuid "{uid()}"))\n'
@@ -352,7 +348,7 @@ def generate():
         render_traces.append({"x1": xs, "y1": 15, "x2": xs, "y2": 80, "w": 0.35, "side": "top"})
         gerber_fcu.append(gerber_draw_line(xs, 15, xs, 80, 10))
 
-    mcu_x, mcu_y = 60.0, 95.0
+    mcu_x, mcu_y = POS["mcu"]
     mcu_map = [
         ("1", -4.5, -4.0, "3V3"),
         ("2", -4.5, -2.0, "GND"),
@@ -407,7 +403,7 @@ def generate():
     )
     silk_texts.append({"x": mcu_x - 4, "y": mcu_y - 7, "t": "U1 RP2040", "side": "top"})
 
-    reg_x, reg_y = 40.0, 95.0
+    reg_x, reg_y = POS["reg"]
     reg_pads = [
         {"num": "1", "x": -2.0, "y": 0.0, "sx": 1.0, "sy": 1.5, "net_id": net_id["GND"], "net_name": "GND"},
         {"num": "2", "x": 0.0, "y": 0.0, "sx": 1.0, "sy": 1.5, "net_id": net_id["3V3"], "net_name": "3V3"},
@@ -429,7 +425,7 @@ def generate():
         )
     )
 
-    pogo_x, pogo_y = 6.0, 95.0
+    pogo_x, pogo_y = POS["pogo"]
     pogo_map = [
         ("1", 0.0, -7.5, "5V"),
         ("2", 0.0, -4.5, "GND"),
@@ -480,7 +476,7 @@ def generate():
     )
     silk_texts.append({"x": pogo_x + 3, "y": pogo_y - 12, "t": "TO MAIN", "side": "top"})
 
-    tft_x, tft_y = 40.0, 78.0
+    tft_x, tft_y = POS["tft"]
     tft_map = [
         ("1", -8.0, 0.0, "3V3"),
         ("2", -6.0, 0.0, "GND"),
@@ -521,7 +517,7 @@ def generate():
     silk_texts.append({"x": tft_x - 14, "y": tft_y - 8, "t": "2.4in ST7789", "side": "top"})
     render_pads.append({"x": tft_x, "y": tft_y - 18, "sx": 20, "sy": 14, "shape": "rect", "side": "top", "mask": False})
 
-    oled_x, oled_y = 40.0, 118.0
+    oled_x, oled_y = POS["oled"]
     oled_map = [
         ("1", -3.0, 0.0, "GND"),
         ("2", -1.0, 0.0, "3V3"),
@@ -546,7 +542,7 @@ def generate():
     pcb.append(
         generic_smd_ic(
             "OLED1",
-            "SSD1306_0p96",
+            "SSD1305_2p23",
             "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
             oled_x,
             oled_y,
@@ -555,10 +551,10 @@ def generate():
             silk_h=10,
         )
     )
-    silk_texts.append({"x": oled_x - 10, "y": oled_y - 7, "t": "0.96 OLED", "side": "top"})
+    silk_texts.append({"x": oled_x - 10, "y": oled_y - 7, "t": "2.23 OLED", "side": "top"})
     render_pads.append({"x": oled_x, "y": oled_y - 5, "sx": 12, "sy": 6, "shape": "rect", "side": "top", "mask": False})
 
-    flash_x, flash_y = 22.0, 95.0
+    flash_x, flash_y = POS["flash"]
     flash_pads = [
         {"num": "1", "x": -1.5, "y": -2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["3V3"], "net_name": "3V3"},
         {"num": "2", "x": -0.5, "y": -2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["GND"], "net_name": "GND"},
@@ -631,14 +627,17 @@ def generate():
             pcb.append(via(pts[0][0], pts[0][1], net_id[nname]))
             holes.append((pts[0][0], pts[0][1], 1))
 
+    keep = [(k["x"] - 9.8, k["y"] - 9.0, k["x"] + 10.2, k["y"] + 9.0) for k in keys]
     for gx in range(12, int(BOARD_W), 14):
         for gy in range(12, int(BOARD_H), 14):
+            if any(x0 <= gx <= x1 and y0 <= gy <= y1 for x0, y0, x1, y1 in keep):
+                continue
             pcb.append(via(float(gx), float(gy), net_id["GND"]))
             holes.append((float(gx), float(gy), 1))
             render_pads.append({"x": float(gx), "y": float(gy), "sx": 0.4, "sy": 0.4, "shape": "circle", "side": "both", "hole": 0.3})
 
     pcb.append(
-        f'\t(gr_text "theodorismmmm\\nSidebar Macropad\\nRP2040 + ST7789 + SSD1306"\n'
+        f'\t(gr_text "theodorismmmm\\nSidebar Macropad\\nRP2040 + ST7789 + SSD1305"\n'
         f'\t\t(at 12 62 0)\n'
         f'\t\t(layer "F.SilkS")\n'
         f'\t\t(uuid "{uid()}")\n'
@@ -668,7 +667,7 @@ def generate():
         {"Reference": "BT_PACK", "Quantity": 1, "Value": "LiPo 3.7V 800mAh", "Footprint": "Pouch", "Manufacturer": "Generic", "MPN": "LP502535", "Approx_USD": "4.50", "Description": "Small molded LiPo for detached sidebar runtime"},
         {"Reference": "SW_PWR", "Quantity": 1, "Value": "SS12D00", "Footprint": "SW_SPDT_PCM12", "Manufacturer": "Taiwan Alpha", "MPN": "SS12D00G6", "Approx_USD": "0.40", "Description": "Sidebar power switch"},
         {"Reference": "TFT1", "Quantity": 1, "Value": "ST7789 2.4in IPS", "Footprint": "Display_2p4", "Manufacturer": "Generic", "MPN": "ST7789-2.4-IPS", "Approx_USD": "7.50", "Description": "Color TFT"},
-        {"Reference": "OLED1", "Quantity": 1, "Value": "SSD1306 0.96in", "Footprint": "OLED_0p96", "Manufacturer": "Generic", "MPN": "SSD1306-0.96-I2C", "Approx_USD": "2.20", "Description": "Status OLED"},
+        {"Reference": "OLED1", "Quantity": 1, "Value": "SSD1305 2.23in 128x32", "Footprint": "OLED_2p23_FPC", "Manufacturer": "Waveshare", "MPN": "2.23inch-OLED-Module", "Approx_USD": "9.50", "Description": "Status OLED bar"},
         {"Reference": "MAG1-MAG8", "Quantity": 8, "Value": "N52 Disc 6x3mm", "Footprint": "MAG_D6_H3", "Manufacturer": "KJ Magnetics", "MPN": "D42-N52", "Approx_USD": "0.45", "Description": "Neodymium magnets opposite polarity to keyboard"},
         {"Reference": "R_DET", "Quantity": 1, "Value": "10k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0710KL", "Approx_USD": "0.02", "Description": "DETECT pull-up for hot-plug attach sense"},
         {"Reference": "C1-C12", "Quantity": 12, "Value": "100nF 50V", "Footprint": "C_0603", "Manufacturer": "Murata", "MPN": "GRM188R71H104KA93D", "Approx_USD": "0.05", "Description": "Decoupling"},

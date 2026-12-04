@@ -1,0 +1,19 @@
+{
+ "state": "attached",
+ "keyboard_caps": 61,
+ "sidebar_caps": 6,
+ "aabb_cap_cap_overlaps": [],
+ "aabb_cap_screen_overlaps": [],
+ "aabb_cap_knob_overlaps": [],
+ "caps_outside_well": [],
+ "mesh_intersections": [],
+ "min_gaps_mm": {
+  "cap_to_mini_screen": 4.325,
+  "cap_to_knob": 4.425,
+  "cap_to_big_screen": 18.625,
+  "cap_to_oled": 4.625,
+  "cap_to_case_wall": 1.375,
+  "cap_to_cap": 0.95
+ },
+ "pass": true
+}
