@@ -1,0 +1,18 @@
+{
+  "author": "theodorismmmm",
+  "layout": "75%",
+  "unit_mm": 19.05,
+  "switch_hole_mm": 14.0,
+  "plate_size_mm": [
+    310.0,
+    126.0
+  ],
+  "thickness_mm": 1.5,
+  "material": "aluminum_or_FR4",
+  "features": [
+    "mx_cutouts",
+    "stabilizer_slots",
+    "encoder_hole",
+    "screen_window"
+  ]
+}

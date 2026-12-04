@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pio/
+.west/
+*.stl.log
+docs/renders/_os_*.png
+.DS_Store
+*.swp
+.idea/
+.vscode/
