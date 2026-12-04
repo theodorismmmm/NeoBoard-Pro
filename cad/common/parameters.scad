@@ -1,63 +1,52 @@
-U = 19.05;
+include <layout.scad>
+
 SWITCH_HOLE = 14.0;
-PLATE_THICK = 1.5;
-CASE_WALL = 3.0;
-CASE_FILLET = 4.0;
-CASE_OUTER_W = 322.0;
-CASE_OUTER_H = 138.0;
-CASE_TOP_Z = 10.5;
-CASE_BOT_Z = 12.0;
-CASE_LIP = 1.2;
-INNER_MARGIN = 6.0;
-PLATE_W = CASE_OUTER_W - 2 * INNER_MARGIN;
-PLATE_H = CASE_OUTER_H - 2 * INNER_MARGIN;
-WEIGHT_W = 180.0;
-WEIGHT_H = 55.0;
-WEIGHT_Z = 4.0;
-WEIGHT_RECESS = 1.5;
-GASKET_W = 3.5;
-GASKET_H = 2.0;
-SCREW_D = 2.2;
-SCREW_BOSS = 5.5;
-MOUNT = "gasket";
-MATERIAL = "6063";
-COLORWAY = "silver_white";
-SIDEBAR_W = 86.0;
-SIDEBAR_H = CASE_OUTER_H;
-SIDEBAR_Z_TOP = 10.5;
-SIDEBAR_Z_BOT = 12.0;
-SIDEBAR_SCREEN_W = 58.0;
-SIDEBAR_SCREEN_H = 42.0;
-SIDEBAR_OLED_W = 28.0;
-SIDEBAR_OLED_H = 14.0;
-ENC_SHAFT_D = 6.0;
+PLATE_THICK = KB_PLATE_T;
+STAB_W = 7.0;
+STAB_H = 15.0;
+STAB_2U = 11.938;
+STAB_6U25 = 50.0;
 ENC_BUSHING_D = 7.0;
-ENC_BODY = 12.0;
-KNOB_D = 22.0;
-KNOB_H = 14.0;
-KNOB_KNURL = 24;
+ENC_SHAFT_D = 6.0;
+MAGNET_POCKET_CLEAR = 0.15;
+ALIGN_RECESS_D = 3.2;
+POGO_SLOT = [20.0, 5.0, 1.6];
+USB_C = [9.4, 3.6];
+SCREW_D = 2.2;
 STEM_CROSS = 1.15;
 STEM_ARM = 4.1;
 STEM_H = 4.0;
-KEYCAP_WALL = 1.2;
-CHERRY_R1 = 9.4;
-CHERRY_R2 = 8.9;
-CHERRY_R3 = 8.4;
-CHERRY_R4 = 9.0;
-CHERRY_R5 = 9.6;
-SA_BASE = 12.5;
-PROFILE = "cherry";
-MAGNET_D = 6.0;
-MAGNET_H = 3.0;
-MAGNET_POCKET_CLEAR = 0.15;
-MAGNET_COUNT = 4;
-ALIGN_PIN_D = 3.0;
-ALIGN_PIN_L = 5.0;
-ALIGN_RECESS_D = 3.2;
-ALIGN_RECESS_L = 5.2;
-POGO_WINDOW_W = 8.0;
-POGO_WINDOW_H = 22.0;
-SIDEBAR_BAT_W = 45.0;
-SIDEBAR_BAT_H = 28.0;
-SIDEBAR_BAT_Z = 5.5;
-$fn = 48;
+KEYCAP_WALL = 1.3;
+MATERIAL = "6063-T5 bead-blasted, clear anodized";
+COLORWAY = "silver";
+$fn = 64;
+
+module rrect(w, h, r, hgt=1) {
+    rr = min(r, w / 2 - 0.01, h / 2 - 0.01);
+    translate([-w / 2, -h / 2, 0])
+        hull() {
+            translate([rr, rr, 0]) cylinder(h=hgt, r=rr);
+            translate([w - rr, rr, 0]) cylinder(h=hgt, r=rr);
+            translate([rr, h - rr, 0]) cylinder(h=hgt, r=rr);
+            translate([w - rr, h - rr, 0]) cylinder(h=hgt, r=rr);
+        }
+}
+
+module rrect2d(w, h, r) {
+    rr = min(r, w / 2 - 0.01, h / 2 - 0.01);
+    translate([-w / 2, -h / 2])
+        hull() {
+            translate([rr, rr]) circle(r=rr);
+            translate([w - rr, rr]) circle(r=rr);
+            translate([rr, h - rr]) circle(r=rr);
+            translate([w - rr, h - rr]) circle(r=rr);
+        }
+}
+
+module tilt_frame(h_front=KB_H_FRONT) {
+    translate([0, 0, h_front])
+        rotate([KB_TILT, 0, 0])
+            children();
+}
+
+function profile_of(name) = PROFILES[search([name], PROFILES)[0]];
