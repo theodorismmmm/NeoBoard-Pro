@@ -33,9 +33,9 @@ from kicad_common import (
 )
 
 U = 19.05
-ORIGIN_X = 18.0
+ORIGIN_X = 14.0
 ORIGIN_Y = 16.0
-BOARD_W = 320.0
+BOARD_W = 322.0
 BOARD_H = 130.0
 OUT_DIR = "/workspace/pcb/keyboard"
 DOCS_DIR = "/workspace/docs/renders"
@@ -45,21 +45,20 @@ def key_layout():
     rows = []
     r0 = [
         (0.0, "Esc"),
-        (2.0, "F1"),
-        (3.0, "F2"),
-        (4.0, "F3"),
-        (5.0, "F4"),
-        (6.5, "F5"),
-        (7.5, "F6"),
-        (8.5, "F7"),
-        (9.5, "F8"),
-        (11.0, "F9"),
-        (12.0, "F10"),
-        (13.0, "F11"),
-        (14.0, "F12"),
-        (15.25, "Del"),
-        (16.25, "Home"),
-        (17.25, "End"),
+        (1.25, "F1"),
+        (2.25, "F2"),
+        (3.25, "F3"),
+        (4.25, "F4"),
+        (5.5, "F5"),
+        (6.5, "F6"),
+        (7.5, "F7"),
+        (8.5, "F8"),
+        (9.75, "F9"),
+        (10.75, "F10"),
+        (11.75, "F11"),
+        (12.75, "F12"),
+        (14.0, "Del"),
+        (15.0, "Home"),
     ]
     rows.append((0, r0))
     r1 = [
@@ -96,7 +95,7 @@ def key_layout():
         (11.5, "Lb"),
         (12.5, "Rb"),
         (13.5, "Bsl"),
-        (15.0, "Ins"),
+        (15.0, "End"),
     ]
     rows.append((2, r2))
     r3 = [
@@ -130,6 +129,7 @@ def key_layout():
         (11.25, "Sl"),
         (12.25, "Rs"),
         (14.0, "Up"),
+        (15.0, "Ins"),
     ]
     rows.append((4, r4))
     r5 = [
@@ -147,13 +147,13 @@ def key_layout():
     rows.append((5, r5))
     keys = []
     idx = 1
+    max_center = BOARD_W - 12.0
     for row_i, items in rows:
-        for u_offset, name in items:
+        for col_i, (u_offset, name) in enumerate(items):
             x = ORIGIN_X + u_offset * U
+            if x > max_center:
+                raise ValueError(f"key {name} center {x:.2f} exceeds board {BOARD_W}")
             y = ORIGIN_Y + row_i * U
-            col = int(round(u_offset))
-            if col > 15:
-                col = 15
             keys.append(
                 {
                     "ref": f"SW{idx}",
@@ -162,7 +162,7 @@ def key_layout():
                     "x": x,
                     "y": y,
                     "row": row_i,
-                    "col": col,
+                    "col": col_i,
                     "idx": idx,
                 }
             )
@@ -517,6 +517,29 @@ def generate():
         ("18", -6.0, -7.0, "DISP_SCK"),
         ("19", -2.0, -7.0, "DISP_MOSI"),
         ("20", 2.0, -7.0, "DISP_BL"),
+        ("21", -10.5, -5.0, "ROW0"),
+        ("22", -10.5, -3.0, "ROW1"),
+        ("23", -10.5, -1.0, "ROW2"),
+        ("24", -10.5, 1.0, "ROW3"),
+        ("25", -10.5, 3.0, "ROW4"),
+        ("26", -10.5, 5.0, "ROW5"),
+        ("27", 10.5, -6.5, "COL0"),
+        ("28", 10.5, -5.2, "COL1"),
+        ("29", 10.5, -3.9, "COL2"),
+        ("30", 10.5, -2.6, "COL3"),
+        ("31", 10.5, -1.3, "COL4"),
+        ("32", 10.5, 0.0, "COL5"),
+        ("33", 10.5, 1.3, "COL6"),
+        ("34", 10.5, 2.6, "COL7"),
+        ("35", 10.5, 3.9, "COL8"),
+        ("36", 10.5, 5.2, "COL9"),
+        ("37", 10.5, 6.5, "COL10"),
+        ("38", -6.5, 8.5, "COL11"),
+        ("39", -3.5, 8.5, "COL12"),
+        ("40", -0.5, 8.5, "COL13"),
+        ("41", 2.5, 8.5, "COL14"),
+        ("42", 5.5, 8.5, "COL15"),
+        ("43", -6.5, -8.5, "DETECT"),
     ]
     for num, px, py, nname in mcu_net_map:
         mcu_pads.append(
@@ -524,13 +547,13 @@ def generate():
                 "num": num,
                 "x": px,
                 "y": py,
-                "sx": 1.5,
-                "sy": 0.8,
+                "sx": 1.2,
+                "sy": 0.7,
                 "net_id": net_id[nname],
                 "net_name": nname,
             }
         )
-        render_pads.append({"x": mcu_x + px, "y": mcu_y + py, "sx": 0.75, "sy": 0.4, "side": "top"})
+        render_pads.append({"x": mcu_x + px, "y": mcu_y + py, "sx": 0.6, "sy": 0.35, "side": "top"})
         gerber_fcu.append(gerber_flash(mcu_x + px, mcu_y + py, 14))
         gerber_fmask.append(gerber_flash(mcu_x + px, mcu_y + py, 14))
     pcb.append(
@@ -541,11 +564,55 @@ def generate():
             mcu_x,
             mcu_y,
             mcu_pads,
-            silk_w=17.5,
-            silk_h=13.0,
+            silk_w=22.0,
+            silk_h=18.0,
         )
     )
-    silk_texts.append({"x": mcu_x - 6, "y": mcu_y - 8, "t": "U1 nRF52840", "side": "top"})
+    silk_texts.append({"x": mcu_x - 6, "y": mcu_y - 10, "t": "U1 nRF52840", "side": "top"})
+    for r in range(6):
+        pcb.append(
+            route_manhattan(
+                [(mcu_x - 10.5, mcu_y - 5.0 + r * 2.0), (row_bus_x[r], mcu_y - 5.0 + r * 2.0), (row_bus_x[r], ORIGIN_Y)],
+                0.25,
+                "F.Cu",
+                net_id[f"ROW{r}"],
+                f"ROW{r}",
+            )
+        )
+        render_traces.append(
+            {
+                "x1": mcu_x - 10.5,
+                "y1": mcu_y - 5.0 + r * 2.0,
+                "x2": row_bus_x[r],
+                "y2": mcu_y - 5.0 + r * 2.0,
+                "w": 0.25,
+                "side": "top",
+            }
+        )
+    for c in range(16):
+        if c <= 10:
+            px, py = 10.5, -6.5 + c * 1.3
+        else:
+            px, py = -6.5 + (c - 11) * 3.0, 8.5
+        pcb.append(
+            route_manhattan(
+                [(mcu_x + px, mcu_y + py), (mcu_x + px, col_bus_y[c]), (BOARD_W - 40, col_bus_y[c])],
+                0.25,
+                "B.Cu",
+                net_id[f"COL{c}"],
+                f"COL{c}",
+            )
+        )
+        render_traces.append(
+            {
+                "x1": mcu_x + px,
+                "y1": mcu_y + py,
+                "x2": mcu_x + px,
+                "y2": col_bus_y[c],
+                "w": 0.25,
+                "side": "bottom",
+            }
+        )
 
     chg_x, chg_y = 292.0, 55.0
     chg_map = [
@@ -840,7 +907,7 @@ def generate():
         [(mcu_x - 8.0, mcu_y + 5.0), (pogo_x - 8.0, mcu_y + 5.0), (pogo_x, pogo_y - 1.5)],
         [(mcu_x + 8.0, mcu_y - 5.0), (pogo_x - 6.0, mcu_y - 5.0), (pogo_x, pogo_y + 1.5)],
         [(mcu_x + 8.0, mcu_y - 2.5), (pogo_x - 4.0, mcu_y - 2.5), (pogo_x, pogo_y + 4.5)],
-        [(mcu_x + 8.0, mcu_y + 0.0), (pogo_x - 2.0, mcu_y + 0.0), (pogo_x, pogo_y + 7.5)],
+        [(mcu_x - 6.5, mcu_y - 8.5), (pogo_x - 2.0, mcu_y - 8.5), (pogo_x, pogo_y + 7.5)],
         [(mcu_x + 4.0, mcu_y - 7.0), (enc_x - 2.5, mcu_y - 7.0), (enc_x - 2.5, enc_y - 3.5)],
         [(mcu_x - 4.0, mcu_y - 7.0), (enc_x + 0.0, mcu_y - 7.0), (enc_x + 0.0, enc_y + 3.5)],
         [(mcu_x + 4.0, mcu_y + 7.0), (enc_x - 3.5, enc_y + 7.0), (enc_x - 3.5, enc_y + 3.5)],
@@ -864,7 +931,7 @@ def generate():
         "I2C_SDA",
         "I2C_SCL",
         "UART_TX",
-        "UART_RX",
+        "DETECT",
         "ENC_SW",
         "ENC_B",
         "ENC_A",
@@ -933,7 +1000,7 @@ def generate():
         {"Reference": "U2", "Quantity": 1, "Value": "BQ24075", "Footprint": "VQFN-16", "Manufacturer": "Texas Instruments", "MPN": "BQ24075RGTR", "Approx_USD": "1.80", "Description": "USB Li-Ion charger and power-path"},
         {"Reference": "U3", "Quantity": 1, "Value": "DW01A+FS8205A", "Footprint": "SOT-23-6", "Manufacturer": "Fortune / OP", "MPN": "DW01A", "Approx_USD": "0.15", "Description": "LiPo protection IC + dual MOSFET"},
         {"Reference": "J1", "Quantity": 1, "Value": "USB-C 16P", "Footprint": "USB_C_Receptacle_USB2.0", "Manufacturer": "GCT", "MPN": "USB4105-GF-A", "Approx_USD": "0.90", "Description": "USB-C charging and wired data"},
-        {"Reference": "J2", "Quantity": 1, "Value": "Pogo 6P Magnetic", "Footprint": "Pogo_6Pin_2.54mm", "Manufacturer": "CUI Devices", "MPN": "PPTC061LFBN-RC", "Approx_USD": "1.20", "Description": "Sidebar interconnect I2C/UART/power"},
+        {"Reference": "J2", "Quantity": 1, "Value": "Magnetic Pogo 6P", "Footprint": "Pogo_6Pin_2.54mm", "Manufacturer": "CUI / Mill-Max style", "MPN": "MP-301206-6P", "Approx_USD": "3.80", "Description": "Spring magnetic pogo VBAT/5V GND SDA/TX SCL/RX DETECT"},
         {"Reference": "BT1", "Quantity": 1, "Value": "JST-PH 2P", "Footprint": "JST_PH_B2B-PH-K", "Manufacturer": "JST", "MPN": "B2B-PH-K-S", "Approx_USD": "0.25", "Description": "LiPo pouch 3.7V 2000-4000mAh connector"},
         {"Reference": "SW_PWR", "Quantity": 1, "Value": "SS12D00", "Footprint": "SW_SPDT_PCM12", "Manufacturer": "Taiwan Alpha", "MPN": "SS12D00G6", "Approx_USD": "0.40", "Description": "Main power switch"},
         {"Reference": "SW_ENC", "Quantity": 1, "Value": "EC11", "Footprint": "EC11E Vertical", "Manufacturer": "ALPS Alpine", "MPN": "EC11E15244G1", "Approx_USD": "1.10", "Description": "Rotary encoder with switch"},
@@ -944,6 +1011,8 @@ def generate():
         {"Reference": "R7", "Quantity": 1, "Value": "5.1k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-075K1L", "Approx_USD": "0.02", "Description": "USB-C CC pulldown"},
         {"Reference": "L1", "Quantity": 1, "Value": "Ferrite 600R", "Footprint": "L_0603", "Manufacturer": "Wurth", "MPN": "74279262", "Approx_USD": "0.15", "Description": "USB VBUS ferrite bead"},
         {"Reference": "BT_PACK", "Quantity": 1, "Value": "LiPo 3.7V 3000mAh", "Footprint": "Pouch", "Manufacturer": "Generic", "MPN": "LP503759", "Approx_USD": "8.00", "Description": "Molded LiPo pouch with PCM"},
+        {"Reference": "MAG1-MAG8", "Quantity": 8, "Value": "N52 Disc 6x3mm", "Footprint": "MAG_D6_H3", "Manufacturer": "KJ Magnetics", "MPN": "D42-N52", "Approx_USD": "0.45", "Description": "Neodymium magnets keyboard join edge opposite polarity to sidebar"},
+        {"Reference": "PIN1-PIN2", "Quantity": 2, "Value": "Align Pin 3x5mm", "Footprint": "PIN_D3_L5", "Manufacturer": "McMaster", "MPN": "91585A109", "Approx_USD": "0.35", "Description": "Hardened steel alignment pins on keyboard join face"},
     ]
     write_bom(os.path.join(OUT_DIR, "bom.csv"), bom)
 

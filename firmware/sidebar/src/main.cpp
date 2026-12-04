@@ -14,7 +14,8 @@ constexpr uint8_t PIN_TFT_RST = 20;
 constexpr uint8_t PIN_TFT_BL = 21;
 constexpr uint8_t PIN_OLED_SDA = 4;
 constexpr uint8_t PIN_OLED_SCL = 5;
-constexpr uint8_t PIN_KEYS[sidebar::kKeyCount] = {6, 7, 8, 9, 10, 11};
+constexpr uint8_t PIN_ROWS[3] = {6, 7, 8};
+constexpr uint8_t PIN_COLS[2] = {9, 10};
 constexpr uint8_t PIN_LINK_TX = 0;
 constexpr uint8_t PIN_LINK_RX = 1;
 #ifndef PIN_DETECT
@@ -31,7 +32,8 @@ constexpr uint8_t PIN_TFT_RST = 12;
 constexpr uint8_t PIN_TFT_BL = 13;
 constexpr uint8_t PIN_OLED_SDA = 24;
 constexpr uint8_t PIN_OLED_SCL = 25;
-constexpr uint8_t PIN_KEYS[sidebar::kKeyCount] = {2, 3, 4, 5, 9, 10};
+constexpr uint8_t PIN_ROWS[3] = {2, 3, 4};
+constexpr uint8_t PIN_COLS[2] = {5, 9};
 constexpr uint8_t PIN_LINK_TX = 16;
 constexpr uint8_t PIN_LINK_RX = 15;
 #ifndef PIN_DETECT
@@ -48,7 +50,8 @@ constexpr uint8_t PIN_TFT_RST = 20;
 constexpr uint8_t PIN_TFT_BL = 21;
 constexpr uint8_t PIN_OLED_SDA = 4;
 constexpr uint8_t PIN_OLED_SCL = 5;
-constexpr uint8_t PIN_KEYS[sidebar::kKeyCount] = {6, 7, 8, 9, 10, 11};
+constexpr uint8_t PIN_ROWS[3] = {6, 7, 8};
+constexpr uint8_t PIN_COLS[2] = {9, 10};
 constexpr uint8_t PIN_LINK_TX = 0;
 constexpr uint8_t PIN_LINK_RX = 1;
 #ifndef PIN_DETECT
@@ -281,21 +284,31 @@ void handle_key_bind(const sidebar::KeyBindPayload &b) {
 }
 
 void scan_keys() {
-  for (uint8_t i = 0; i < sidebar::kKeyCount; ++i) {
-    const bool pressed = digitalRead(PIN_KEYS[i]) == LOW;
-    if (pressed != key_prev[i]) {
-      key_prev[i] = pressed;
-      sidebar::KeyEventPayload ev{};
-      ev.key_index = i;
-      ev.pressed = pressed ? 1 : 0;
-      link.send(sidebar::MsgType::KeyEvent, reinterpret_cast<const uint8_t *>(&ev), sizeof(ev));
-      if (pressed) {
-        oled.fillRect(110, i * 10, 18, 8, SSD1306_WHITE);
-      } else {
-        oled.fillRect(110, i * 10, 18, 8, SSD1306_BLACK);
-      }
-      oled.display();
+  for (uint8_t col = 0; col < 2; ++col) {
+    for (uint8_t c = 0; c < 2; ++c) {
+      pinMode(PIN_COLS[c], INPUT);
     }
+    pinMode(PIN_COLS[col], OUTPUT);
+    digitalWrite(PIN_COLS[col], LOW);
+    delayMicroseconds(30);
+    for (uint8_t row = 0; row < 3; ++row) {
+      const uint8_t i = static_cast<uint8_t>(row * 2 + col);
+      const bool pressed = digitalRead(PIN_ROWS[row]) == LOW;
+      if (pressed != key_prev[i]) {
+        key_prev[i] = pressed;
+        sidebar::KeyEventPayload ev{};
+        ev.key_index = i;
+        ev.pressed = pressed ? 1 : 0;
+        link.send(sidebar::MsgType::KeyEvent, reinterpret_cast<const uint8_t *>(&ev), sizeof(ev));
+        if (pressed) {
+          oled.fillRect(110, i * 10, 18, 8, SSD1306_WHITE);
+        } else {
+          oled.fillRect(110, i * 10, 18, 8, SSD1306_BLACK);
+        }
+        oled.display();
+      }
+    }
+    pinMode(PIN_COLS[col], INPUT);
   }
 }
 
@@ -371,8 +384,11 @@ void setup() {
   digitalWrite(PIN_TFT_BL, HIGH);
   pinMode(PIN_DETECT, INPUT_PULLUP);
 
-  for (uint8_t i = 0; i < sidebar::kKeyCount; ++i) {
-    pinMode(PIN_KEYS[i], INPUT_PULLUP);
+  for (uint8_t r = 0; r < 3; ++r) {
+    pinMode(PIN_ROWS[r], INPUT_PULLUP);
+  }
+  for (uint8_t c = 0; c < 2; ++c) {
+    pinMode(PIN_COLS[c], INPUT);
   }
 
   SPI.begin();

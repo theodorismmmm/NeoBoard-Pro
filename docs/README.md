@@ -69,6 +69,7 @@
 - ![Space grey](renders/assembly-space-grey.png)
 - ![Deep blue](renders/assembly-deep-blue.png)
 - ![Retro beige / orange](renders/assembly-retro-beige.png)
+- ![Black anodized (real CAD)](renders/assembly-black.png)
 - ![Exploded view](renders/exploded-view.png)
 - ![Keycaps](renders/keycaps-colorways.png)
 - ![Sidebar detail](renders/sidebar-detail.png)

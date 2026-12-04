@@ -27,7 +27,7 @@ def clear_scene():
                 coll.remove(block)
 
 
-def make_material(name, color, metallic=0.9, roughness=0.25):
+def make_material(name, color, metallic=0.9, roughness=0.25, specular=0.35):
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -35,14 +35,20 @@ def make_material(name, color, metallic=0.9, roughness=0.25):
     links = nt.links
     nodes.clear()
     out = nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (color[0], color[1], color[2], 1.0)
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.4
-    links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    mat.diffuse_color = (color[0], color[1], color[2], 1.0)
+    rgba = (float(color[0]), float(color[1]), float(color[2]), 1.0)
+    diffuse = nodes.new("ShaderNodeBsdfDiffuse")
+    diffuse.inputs["Color"].default_value = rgba
+    glossy = nodes.new("ShaderNodeBsdfGlossy")
+    glossy.inputs["Color"].default_value = rgba
+    glossy.inputs["Roughness"].default_value = float(roughness)
+    mix = nodes.new("ShaderNodeMixShader")
+    mix.inputs[0].default_value = 0.38 if metallic > 0.2 else max(0.05, float(specular) * 0.4)
+    links.new(diffuse.outputs["BSDF"], mix.inputs[1])
+    links.new(glossy.outputs["BSDF"], mix.inputs[2])
+    links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    mat.diffuse_color = rgba
+    mat.metallic = float(metallic)
+    mat.roughness = float(roughness)
     return mat
 
 
@@ -82,8 +88,8 @@ def setup_world():
     nodes.clear()
     out = nodes.new("ShaderNodeOutputWorld")
     bg = nodes.new("ShaderNodeBackground")
-    bg.inputs["Color"].default_value = (0.008, 0.008, 0.01, 1.0)
-    bg.inputs["Strength"].default_value = 0.35
+    bg.inputs["Color"].default_value = (0.004, 0.004, 0.005, 1.0)
+    bg.inputs["Strength"].default_value = 0.12
     links.new(bg.outputs["Background"], out.inputs["Surface"])
 
 
@@ -93,7 +99,7 @@ def add_lights(target):
         data.energy = energy
         data.shape = "DISK"
         data.size = size
-        data.color = (1.0, 0.97, 0.94)
+        data.color = (1.0, 0.98, 0.96)
         obj = bpy.data.objects.new(name, data)
         bpy.context.collection.objects.link(obj)
         obj.location = target + Vector(offset)
@@ -101,15 +107,18 @@ def add_lights(target):
         obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
         return obj
 
-    area("Key", 70, (0.22, -0.32, 0.28), 0.32)
-    area("Fill", 22, (-0.28, -0.18, 0.2), 0.5)
-    area("Rim", 35, (0.08, 0.38, 0.24), 0.28)
+    area("Key", 14, (0.2, -0.35, 0.3), 0.4)
+    area("Fill", 4, (-0.25, -0.2, 0.2), 0.5)
+    area("Rim", 8, (0.05, 0.35, 0.25), 0.3)
+
+
 def add_ground(center, span):
     bpy.ops.mesh.primitive_plane_add(size=1, location=(center.x, center.y, -0.0008))
     plane = bpy.context.active_object
-    plane.scale = (span * 1.6, span * 1.2, 1)
+    plane.scale = (span * 1.8, span * 1.4, 1)
     plane.is_shadow_catcher = True
-    mat = make_material("Floor", (0.01, 0.01, 0.012), metallic=0.0, roughness=1.0)
+    mat = make_material("Floor", (0.025, 0.025, 0.028), metallic=0.0, roughness=1.0, specular=0.0)
+    plane.data.materials.clear()
     plane.data.materials.append(mat)
     return plane
 
@@ -141,16 +150,16 @@ def align_ys():
 
 def materials():
     return {
-        "case": make_material("CaseBlack", (0.004, 0.004, 0.005), 0.45, 0.42),
-        "accent": make_material("AccentBlack", (0.02, 0.02, 0.022), 0.4, 0.45),
-        "plate": make_material("Plate", (0.01, 0.01, 0.012), 0.35, 0.5),
-        "keycap": make_material("Keycap", (0.003, 0.003, 0.004), 0.0, 0.62),
-        "legend": make_material("Legend", (0.18, 0.18, 0.2), 0.0, 0.55),
-        "magnet": make_material("Magnet", (0.03, 0.03, 0.035), 0.85, 0.45),
-        "pin": make_material("Pin", (0.12, 0.12, 0.13), 0.8, 0.4),
-        "pogo": make_material("Pogo", (0.25, 0.25, 0.27), 0.85, 0.3),
-        "gold": make_material("Gold", (0.65, 0.45, 0.1), 1.0, 0.22),
-        "screen": make_material("Screen", (0.002, 0.01, 0.02), 0.05, 0.15),
+        "case": make_material("CaseBlack", (0.02, 0.02, 0.022), 0.6, 0.45, specular=0.22),
+        "accent": make_material("AccentBlack", (0.045, 0.045, 0.05), 0.55, 0.4, specular=0.22),
+        "plate": make_material("Plate", (0.035, 0.035, 0.038), 0.4, 0.5, specular=0.18),
+        "keycap": make_material("Keycap", (0.03, 0.03, 0.034), 0.0, 0.75, specular=0.12),
+        "legend": make_material("Legend", (0.28, 0.28, 0.32), 0.0, 0.6, specular=0.1),
+        "magnet": make_material("Magnet", (0.07, 0.07, 0.08), 0.85, 0.42, specular=0.3),
+        "pin": make_material("Pin", (0.22, 0.22, 0.24), 0.9, 0.3, specular=0.4),
+        "pogo": make_material("Pogo", (0.18, 0.18, 0.2), 0.9, 0.3, specular=0.4),
+        "gold": make_material("Gold", (0.55, 0.38, 0.08), 1.0, 0.25, specular=0.5),
+        "screen": make_material("Screen", (0.01, 0.04, 0.05), 0.2, 0.2, specular=0.45),
     }
 def place_keyboard(mats):
     objs = []
@@ -177,26 +186,58 @@ def place_keyboard(mats):
             bpy.context.collection.objects.link(k)
             place_min_corner(k, (0.014 + col * U, 0.022 + row * U, 0.023))
             objs.append(k)
+            if (row + col) % 3 == 0:
+                bpy.ops.mesh.primitive_cube_add(size=1)
+                legend = bpy.context.active_object
+                legend.name = f"Legend_{row}_{col}"
+                legend.scale = (0.0045, 0.0012, 0.00015)
+                legend.location = (0.014 + col * U + 0.008, 0.022 + row * U + 0.012, 0.0315)
+                legend.data.materials.append(mats["legend"])
+                objs.append(legend)
     bpy.data.objects.remove(seed, do_unlink=True)
     return objs
 
 
 def place_sidebar(mats, x_off):
-    side = import_stl(os.path.join(STL, "sidebar", "sidebar_case.stl"), mats["case"], "Sidebar")
-    place_min_corner(side, (CASE_W + x_off, 0, 0))
-    screen = bpy.ops.mesh.primitive_cube_add(size=1)
+    objs = []
+    bottom = import_stl(os.path.join(STL, "sidebar", "sidebar_bottom.stl"), mats["case"], "SidebarBottom")
+    place_min_corner(bottom, (CASE_W + x_off, 0, 0))
+    objs.append(bottom)
+    top = import_stl(os.path.join(STL, "sidebar", "sidebar_top.stl"), mats["case"], "SidebarTop")
+    place_min_corner(top, (CASE_W + x_off, 0, 0.0122))
+    objs.append(top)
+    seed = import_stl(os.path.join(STL, "keycaps", "1u_r3.stl"), mats["keycap"], "SideKeySeed")
+    for row in range(3):
+        for col in range(2):
+            k = seed.copy()
+            k.data = seed.data
+            k.name = f"SideKey_{row}_{col}"
+            bpy.context.collection.objects.link(k)
+            place_min_corner(
+                k,
+                (
+                    CASE_W + x_off + 0.014 + col * U,
+                    0.045 + row * U,
+                    0.023,
+                ),
+            )
+            objs.append(k)
+    bpy.data.objects.remove(seed, do_unlink=True)
+    bpy.ops.mesh.primitive_cube_add(size=1)
     scr = bpy.context.active_object
     scr.name = "TFT"
     scr.scale = (0.029, 0.021, 0.0008)
-    scr.location = (CASE_W + x_off + SIDEBAR_W / 2, CASE_H - 0.045, 0.021)
+    scr.location = (CASE_W + x_off + SIDEBAR_W / 2, CASE_H - 0.045, 0.0225)
     scr.data.materials.append(mats["screen"])
-    oled = bpy.ops.mesh.primitive_cube_add(size=1)
+    objs.append(scr)
+    bpy.ops.mesh.primitive_cube_add(size=1)
     ol = bpy.context.active_object
     ol.name = "OLED"
     ol.scale = (0.014, 0.007, 0.0006)
-    ol.location = (CASE_W + x_off + SIDEBAR_W / 2, 0.03, 0.021)
+    ol.location = (CASE_W + x_off + SIDEBAR_W / 2, 0.03, 0.0225)
     ol.data.materials.append(mats["screen"])
-    return [side, scr, ol]
+    objs.append(ol)
+    return objs
 
 
 def place_join(mats, gap, include_sidebar=True):
@@ -236,24 +277,24 @@ def frame_camera(objects, view):
     center, size = scene_bounds(objects)
     span = max(size.x, size.y, size.z, 0.08)
     if view == "top":
-        cam.location = (center.x, center.y - span * 0.05, center.z + span * 1.55)
-        cam.rotation_euler = Euler((0, 0, math.radians(-8)), "XYZ")
-        cam.data.lens = 40
+        cam.location = (center.x, center.y, center.z + span * 1.85)
+        cam.rotation_euler = Euler((0, 0, math.radians(-6)), "XYZ")
+        cam.data.lens = 45
     elif view == "closeup_knob":
-        target = Vector((CASE_W - 0.03, CASE_H - 0.025, 0.03))
-        cam.location = target + Vector((0.04, -0.06, 0.035))
-        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
-        cam.data.lens = 85
-    elif view == "closeup_connector":
-        target = Vector((CASE_W + 0.015, CASE_H / 2, 0.012))
-        cam.location = target + Vector((0.05, -0.07, 0.03))
+        target = Vector((CASE_W - 0.028, CASE_H - 0.022, 0.036))
+        cam.location = target + Vector((-0.03, -0.07, 0.055))
         cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
         cam.data.lens = 70
-    elif view == "closeup_screens":
-        target = Vector((CASE_W + SIDEBAR_W * 0.55, CASE_H * 0.62, 0.025))
-        cam.location = target + Vector((0.07, -0.09, 0.05))
+    elif view == "closeup_connector":
+        target = Vector((CASE_W + 0.012, CASE_H * 0.5, 0.013))
+        cam.location = target + Vector((0.07, -0.09, 0.04))
         cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
-        cam.data.lens = 60
+        cam.data.lens = 65
+    elif view == "closeup_screens":
+        target = Vector((CASE_W + SIDEBAR_W * 0.48, CASE_H * 0.48, 0.024))
+        cam.location = target + Vector((0.1, -0.12, 0.08))
+        cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
+        cam.data.lens = 55
     else:
         cam.location = (
             center.x + span * 0.7,
@@ -273,9 +314,9 @@ def configure_render(path, engine="CYCLES", samples=64):
     scene.render.resolution_y = 1080
     scene.render.filepath = path
     scene.render.image_settings.file_format = "PNG"
-    scene.view_settings.view_transform = "Filmic"
+    scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "None"
-    scene.view_settings.exposure = -1.25
+    scene.view_settings.exposure = 0.0
     scene.view_settings.gamma = 1.0
     scene.render.film_transparent = False
     if eng == "CYCLES":
@@ -285,8 +326,18 @@ def configure_render(path, engine="CYCLES", samples=64):
         scene.cycles.preview_samples = samples
     else:
         scene.eevee.taa_render_samples = samples
-        scene.eevee.use_bloom = False
-        scene.eevee.use_gtao = True
+        if hasattr(scene.eevee, "use_bloom"):
+            scene.eevee.use_bloom = False
+        if hasattr(scene.eevee, "use_gtao"):
+            scene.eevee.use_gtao = True
+        if hasattr(scene.eevee, "gtao_distance"):
+            scene.eevee.gtao_distance = 0.2
+        if hasattr(scene.eevee, "gtao_factor"):
+            scene.eevee.gtao_factor = 1.0
+        if hasattr(scene.eevee, "use_ssr"):
+            scene.eevee.use_ssr = False
+        if hasattr(scene.eevee, "use_ssr_refraction"):
+            scene.eevee.use_ssr_refraction = False
 
 
 def build_attached(mats):
@@ -318,9 +369,12 @@ def build_exploded(mats):
     knob = import_stl(os.path.join(STL, "knob.stl"), mats["accent"], "Knob")
     place_min_corner(knob, (CASE_W - 0.039, CASE_H - 0.033, 0.07))
     objs.append(knob)
-    side = import_stl(os.path.join(STL, "sidebar", "sidebar_case.stl"), mats["case"], "Sidebar")
-    place_min_corner(side, (CASE_W + 0.055, 0, 0.01))
-    objs.append(side)
+    side_bot = import_stl(os.path.join(STL, "sidebar", "sidebar_bottom.stl"), mats["case"], "SidebarBottom")
+    place_min_corner(side_bot, (CASE_W + 0.055, 0, -0.01))
+    objs.append(side_bot)
+    side_top = import_stl(os.path.join(STL, "sidebar", "sidebar_top.stl"), mats["case"], "SidebarTop")
+    place_min_corner(side_top, (CASE_W + 0.055, 0, 0.045))
+    objs.append(side_top)
     for i, y in enumerate(magnet_ys()):
         objs.append(add_cyl((CASE_W + 0.02, y, 0.02), 0.003, 0.003, mats["magnet"], f"Mag{i}"))
     for i in range(6):

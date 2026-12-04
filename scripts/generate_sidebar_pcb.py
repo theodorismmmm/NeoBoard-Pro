@@ -657,19 +657,24 @@ def generate():
     write_text(os.path.join(OUT_DIR, "sidebar.kicad_pcb"), "".join(pcb))
 
     bom = [
-        {"Reference": "SW1-SW6", "Quantity": 6, "Value": "Kailh MX Hotswap Socket", "Footprint": "Socket_Keyboard_CherryMX", "Manufacturer": "Kailh", "MPN": "PG1511-02", "Approx_USD": "0.35", "Description": "MX hotswap socket same as main board"},
-        {"Reference": "D1-D6", "Quantity": 6, "Value": "1N4148W", "Footprint": "D_SOD-123", "Manufacturer": "Diodes Inc", "MPN": "1N4148W-7-F", "Approx_USD": "0.03", "Description": "Matrix scan diode"},
-        {"Reference": "U1", "Quantity": 1, "Value": "RP2040", "Footprint": "QFN-56-7x7", "Manufacturer": "Raspberry Pi", "MPN": "RP2040", "Approx_USD": "0.80", "Description": "MCU PlatformIO friendly"},
-        {"Reference": "U2", "Quantity": 1, "Value": "AMS1117-3.3", "Footprint": "SOT-223", "Manufacturer": "Advanced Monolithic", "MPN": "AMS1117-3.3", "Approx_USD": "0.20", "Description": "5V to 3.3V regulator"},
-        {"Reference": "U3", "Quantity": 1, "Value": "W25Q16JV", "Footprint": "SOIC-8", "Manufacturer": "Winbond", "MPN": "W25Q16JVSSIQ", "Approx_USD": "0.35", "Description": "16Mbit flash for RP2040"},
-        {"Reference": "X1", "Quantity": 1, "Value": "12MHz crystal", "Footprint": "Crystal_SMD_3225", "Manufacturer": "Abracon", "MPN": "ABM8-12.000MHZ-B2-T", "Approx_USD": "0.40", "Description": "RP2040 system crystal"},
-        {"Reference": "J1", "Quantity": 1, "Value": "Pogo 6P Magnetic", "Footprint": "Pogo_6Pin_2.54mm", "Manufacturer": "CUI Devices", "MPN": "PPTC061LFBN-RC", "Approx_USD": "1.20", "Description": "Matching interconnect to main keyboard"},
-        {"Reference": "TFT1", "Quantity": 1, "Value": "ST7789 2.4in IPS", "Footprint": "PinHeader_1x08", "Manufacturer": "Generic", "MPN": "ST7789-2.4-IPS", "Approx_USD": "7.50", "Description": "2.4 inch color IPS TFT"},
-        {"Reference": "OLED1", "Quantity": 1, "Value": "SSD1306 0.96in", "Footprint": "PinHeader_1x04", "Manufacturer": "Generic", "MPN": "SSD1306-0.96-I2C", "Approx_USD": "2.50", "Description": "0.96 inch OLED status display"},
-        {"Reference": "C1-C10", "Quantity": 10, "Value": "100nF 50V", "Footprint": "C_0603", "Manufacturer": "Murata", "MPN": "GRM188R71H104KA93D", "Approx_USD": "0.05", "Description": "Decoupling"},
-        {"Reference": "C11-C12", "Quantity": 2, "Value": "10uF 16V", "Footprint": "C_0805", "Manufacturer": "Samsung", "MPN": "CL21A106KOQNNNE", "Approx_USD": "0.08", "Description": "Regulator input/output"},
-        {"Reference": "R1-R4", "Quantity": 4, "Value": "10k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0710KL", "Approx_USD": "0.02", "Description": "I2C pull-ups and reset"},
-        {"Reference": "R5-R6", "Quantity": 2, "Value": "27R 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0727RL", "Approx_USD": "0.02", "Description": "USB series resistors"},
+        {"Reference": "SW1-SW6", "Quantity": 6, "Value": "Kailh MX Hotswap Socket", "Footprint": "Socket_Keyboard_CherryMX", "Manufacturer": "Kailh", "MPN": "PG1511-02", "Approx_USD": "0.35", "Description": "MX hotswap socket"},
+        {"Reference": "D1-D6", "Quantity": 6, "Value": "1N4148W", "Footprint": "D_SOD-123", "Manufacturer": "Diodes Inc", "MPN": "1N4148W-7-F", "Approx_USD": "0.03", "Description": "Matrix diode"},
+        {"Reference": "U1", "Quantity": 1, "Value": "E73-2G4M08S1C", "Footprint": "Ebyte_E73-2G4M08S1C", "Manufacturer": "Ebyte", "MPN": "E73-2G4M08S1C", "Approx_USD": "6.50", "Description": "nRF52840 BLE MCU attached and standalone"},
+        {"Reference": "U2", "Quantity": 1, "Value": "BQ24075", "Footprint": "VQFN-16", "Manufacturer": "Texas Instruments", "MPN": "BQ24075RGTR", "Approx_USD": "1.80", "Description": "Sidebar LiPo charger power-path"},
+        {"Reference": "U3", "Quantity": 1, "Value": "DW01A+FS8205A", "Footprint": "SOT-23-6", "Manufacturer": "Fortune", "MPN": "DW01A", "Approx_USD": "0.15", "Description": "Sidebar battery protection"},
+        {"Reference": "J1", "Quantity": 1, "Value": "Magnetic Pogo 6P", "Footprint": "Pogo_6Pin_2.54mm", "Manufacturer": "CUI / Mill-Max style", "MPN": "MP-301206-6P", "Approx_USD": "3.80", "Description": "Mating magnetic pogo VBAT/5V GND SDA/TX SCL/RX DETECT"},
+        {"Reference": "J2", "Quantity": 1, "Value": "USB-C 16P", "Footprint": "USB_C_Receptacle_USB2.0", "Manufacturer": "GCT", "MPN": "USB4105-GF-A", "Approx_USD": "0.90", "Description": "Sidebar USB-C charge and flash"},
+        {"Reference": "BT1", "Quantity": 1, "Value": "JST-PH 2P", "Footprint": "JST_PH_B2B-PH-K", "Manufacturer": "JST", "MPN": "B2B-PH-K-S", "Approx_USD": "0.25", "Description": "Sidebar LiPo connector"},
+        {"Reference": "BT_PACK", "Quantity": 1, "Value": "LiPo 3.7V 800mAh", "Footprint": "Pouch", "Manufacturer": "Generic", "MPN": "LP502535", "Approx_USD": "4.50", "Description": "Small molded LiPo for detached sidebar runtime"},
+        {"Reference": "SW_PWR", "Quantity": 1, "Value": "SS12D00", "Footprint": "SW_SPDT_PCM12", "Manufacturer": "Taiwan Alpha", "MPN": "SS12D00G6", "Approx_USD": "0.40", "Description": "Sidebar power switch"},
+        {"Reference": "TFT1", "Quantity": 1, "Value": "ST7789 2.4in IPS", "Footprint": "Display_2p4", "Manufacturer": "Generic", "MPN": "ST7789-2.4-IPS", "Approx_USD": "7.50", "Description": "Color TFT"},
+        {"Reference": "OLED1", "Quantity": 1, "Value": "SSD1306 0.96in", "Footprint": "OLED_0p96", "Manufacturer": "Generic", "MPN": "SSD1306-0.96-I2C", "Approx_USD": "2.20", "Description": "Status OLED"},
+        {"Reference": "MAG1-MAG8", "Quantity": 8, "Value": "N52 Disc 6x3mm", "Footprint": "MAG_D6_H3", "Manufacturer": "KJ Magnetics", "MPN": "D42-N52", "Approx_USD": "0.45", "Description": "Neodymium magnets opposite polarity to keyboard"},
+        {"Reference": "R_DET", "Quantity": 1, "Value": "10k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0710KL", "Approx_USD": "0.02", "Description": "DETECT pull-up for hot-plug attach sense"},
+        {"Reference": "C1-C12", "Quantity": 12, "Value": "100nF 50V", "Footprint": "C_0603", "Manufacturer": "Murata", "MPN": "GRM188R71H104KA93D", "Approx_USD": "0.05", "Description": "Decoupling"},
+        {"Reference": "C13-C14", "Quantity": 2, "Value": "10uF 16V", "Footprint": "C_0805", "Manufacturer": "Samsung", "MPN": "CL21A106KOQNNNE", "Approx_USD": "0.08", "Description": "Bulk caps"},
+        {"Reference": "R1-R6", "Quantity": 6, "Value": "10k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0710KL", "Approx_USD": "0.02", "Description": "Pull-ups"},
+        {"Reference": "R7-R8", "Quantity": 2, "Value": "5.1k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-075K1L", "Approx_USD": "0.02", "Description": "USB-C CC"},
     ]
     write_bom(os.path.join(OUT_DIR, "bom.csv"), bom)
 

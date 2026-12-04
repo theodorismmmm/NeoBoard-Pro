@@ -73,12 +73,13 @@ def case_parts_diagram(path: Path):
         ("Space Grey", (89, 94, 102)),
         ("Deep Blue", (31, 56, 107)),
         ("Retro Beige", (219, 199, 158)),
+        ("Black Anodized", (15, 15, 18)),
     ]
     x = 60
     for name, col in colors:
         d.ellipse((x, 520, x + 48, 568), fill=col, outline=(30, 30, 34), width=2)
         label(d, name, (x + 60, 530), 16)
-        x += 320
+        x += 260
     label(d, "Mount: gasket rails · USB-C / battery bay · encoder bushing · OLED strip window", (40, 620), 15, (70, 70, 78))
     d.rectangle((60, 680, 1340, 840), outline=(50, 50, 58), width=2)
     d.line((60, 760, 1340, 760), fill=(50, 50, 58), width=1)
@@ -159,15 +160,16 @@ def knob_diagram(path: Path):
 
 
 def keycaps_diagram(path: Path):
-    img = Image.new("RGB", (1400, 800), (248, 246, 242))
+    img = Image.new("RGB", (1400, 900), (248, 246, 242))
     d = ImageDraw.Draw(img)
     label(d, "KEYCAPS — Cherry / SA-ish parametric", (40, 24), 28)
-    label(d, "colorways: silver/white · space grey · deep blue · retro beige/orange", (40, 62), 15, (70, 70, 78))
+    label(d, "colorways: silver/white · space grey · deep blue · retro beige/orange · black anodized", (40, 62), 15, (70, 70, 78))
     ways = [
         ("silver_white", (245, 245, 250), (199, 204, 214)),
         ("space_grey", (107, 112, 122), (56, 61, 71)),
         ("deep_blue", (224, 230, 240), (36, 71, 133)),
         ("retro_beige", (237, 224, 199), (224, 115, 51)),
+        ("black", (20, 20, 23), (31, 31, 33)),
     ]
     sizes = [("1u", 1), ("1.25u", 1.25), ("1.5u", 1.5), ("2u", 2), ("2.25u", 2.25), ("6.25u", 6.25)]
     y = 120
@@ -178,14 +180,16 @@ def keycaps_diagram(path: Path):
             col = mod if w >= 1.25 else alpha
             bw = int(54 * w)
             bh = 54
-            rounded_rect(d, (x, y, x + bw, y + bh), 8, col, (30, 30, 34), 2)
-            d.ellipse((x + bw / 2 - 6, y + 18, x + bw / 2 + 6, y + 30), fill=(20, 20, 24))
+            outline = (90, 90, 98) if name == "black" else (30, 30, 34)
+            rounded_rect(d, (x, y, x + bw, y + bh), 8, col, outline, 2)
+            stem = (180, 180, 188) if name == "black" else (20, 20, 24)
+            d.ellipse((x + bw / 2 - 6, y + 18, x + bw / 2 + 6, y + 30), fill=stem)
             if y == 120:
                 tw = d.textlength(label_s, font=font(12))
                 d.text((x + bw / 2 - tw / 2, y - 22), label_s, font=font(12), fill=(40, 40, 48))
             x += bw + 18
         y += 100
-    label(d, "Rows R1–R5 heights · MX stem · multi-stem on 2u+", (40, 720), 15, (70, 70, 78))
+    label(d, "Rows R1–R5 heights · MX stem · multi-stem on 2u+ · black legends dark-grey", (40, 820), 15, (70, 70, 78))
     img.save(path)
 
 
@@ -260,6 +264,7 @@ def main():
     plate_top_diagram(RENDERS / "plate-top.png")
     knob_diagram(RENDERS / "knob.png")
     keycaps_diagram(RENDERS / "keycaps-set.png")
+    keycaps_diagram(RENDERS / "keycaps-colorways.png")
     sidebar_diagram(RENDERS / "sidebar-case.png")
     assembly_exploded(RENDERS / "assembly-exploded.png")
     maybe_overlay_openscad()
