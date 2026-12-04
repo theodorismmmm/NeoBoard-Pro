@@ -1,171 +1,135 @@
 include <../common/parameters.scad>
 include <../common/colorways.scad>
-include <../common/layout.scad>
 
 CW = COLORWAY;
+TAN_T = tan(KB_TILT);
+COS_T = cos(KB_TILT);
 
-function join_magnet_ys() = [
-    18,
-    CASE_OUTER_H * 0.35,
-    CASE_OUTER_H * 0.65,
-    CASE_OUTER_H - 18
+module wedge_body(w, d, r, ch, h_front) {
+    hull() {
+        translate([w / 2, d * COS_T / 2, 0])
+            rrect(w - 1.2, d * COS_T - 1.2, r - 0.6, 0.01);
+        translate([w / 2, d * COS_T / 2, 0.6])
+            rrect(w, d * COS_T, r, 0.01);
+        tilt_frame(h_front) {
+            translate([w / 2, d / 2, -ch - 0.01])
+                rrect(w, d, r, 0.01);
+            translate([w / 2, d / 2, -0.01])
+                rrect(w - 2 * ch, d - 2 * ch, r - ch, 0.01);
+        }
+    }
+}
+
+module well_cut(well, floor_z) {
+    translate([well[0] + well[2] / 2, well[1] + well[3] / 2, 0]) {
+        translate([0, 0, floor_z])
+            rrect(well[2], well[3], 1.5, -floor_z + 2);
+        hull() {
+            translate([0, 0, -0.45])
+                rrect(well[2], well[3], 1.5, 0.01);
+            translate([0, 0, 0])
+                rrect(well[2] + 0.9, well[3] + 0.9, 1.95, 2);
+        }
+    }
+}
+
+module join_magnet_pockets(x_face, dir) {
+    for (y = MAGNET_YS)
+        translate([x_face, y * COS_T, MAGNET_Z])
+            rotate([0, dir * 90, 0])
+                translate([0, 0, -0.01])
+                    cylinder(h=MAGNET_H + 0.3, d=MAGNET_D + MAGNET_POCKET_CLEAR);
+}
+
+module pogo_slot(x_face, dir) {
+    translate([x_face, POGO_Y, POGO_Z])
+        rotate([90, 0, dir * 90])
+            translate([0, 0, -POGO_SLOT[2]])
+                rrect(POGO_SLOT[0], POGO_SLOT[1], 1.5, POGO_SLOT[2] + 0.01);
+}
+
+BOTTOM_T = 2.5;
+WALL = 4.0;
+LEDGE = 3.5;
+
+module inner_cavity(w, d) {
+    hull() {
+        translate([w / 2, d * COS_T / 2, BOTTOM_T - 0.01])
+            rrect(w - 2 * (WALL + LEDGE), d * COS_T - 2 * (WALL + LEDGE), 2, 0.01);
+        tilt_frame()
+            translate([w / 2, d / 2, -4.6])
+                rrect(w - 2 * (WALL + LEDGE), d - 2 * (WALL + LEDGE), 2, 0.01);
+    }
+    translate([w / 2, d * COS_T / 2, -0.1])
+        rrect(w - 2 * WALL, d * COS_T - 2 * WALL, 2.5, BOTTOM_T + 0.1);
+}
+
+function bottom_screws(w, d) = [
+    [WALL + LEDGE / 2, WALL + LEDGE / 2 + 10], [w - WALL - LEDGE / 2, WALL + LEDGE / 2 + 10],
+    [WALL + LEDGE / 2, d * COS_T - WALL - LEDGE / 2 - 10], [w - WALL - LEDGE / 2, d * COS_T - WALL - LEDGE / 2 - 10],
+    [w / 2, WALL + LEDGE / 2], [w / 2, d * COS_T - WALL - LEDGE / 2]
 ];
 
-function join_align_ys() = [
-    CASE_OUTER_H * 0.22,
-    CASE_OUTER_H * 0.78
-];
-
-module keyboard_join_magnet_pockets(through_z) {
-    for (y = join_magnet_ys())
-        translate([CASE_OUTER_W - MAGNET_H - 0.4, y, through_z / 2])
-            rotate([0, 90, 0])
-                cylinder(h=MAGNET_H + MAGNET_POCKET_CLEAR, d=MAGNET_D + MAGNET_POCKET_CLEAR);
-}
-
-module keyboard_align_pins(through_z) {
-    for (y = join_align_ys())
-        translate([CASE_OUTER_W - 0.2, y, through_z / 2])
-            rotate([0, 90, 0])
-                cylinder(h=ALIGN_PIN_L, d=ALIGN_PIN_D);
-}
-
-module keyboard_pogo_window(through_z) {
-    translate([CASE_OUTER_W - 2.2, CASE_OUTER_H / 2 - POGO_WINDOW_H / 2, through_z / 2 - POGO_WINDOW_W / 2])
-        cube([3.0, POGO_WINDOW_H, POGO_WINDOW_W]);
-}
-
-module screw_bosses(h) {
-    positions = [
-        [INNER_MARGIN + 4, INNER_MARGIN + 4],
-        [CASE_OUTER_W - INNER_MARGIN - 4, INNER_MARGIN + 4],
-        [INNER_MARGIN + 4, CASE_OUTER_H - INNER_MARGIN - 4],
-        [CASE_OUTER_W - INNER_MARGIN - 4, CASE_OUTER_H - INNER_MARGIN - 4],
-        [CASE_OUTER_W / 2, INNER_MARGIN + 4],
-        [CASE_OUTER_W / 2, CASE_OUTER_H - INNER_MARGIN - 4]
-    ];
-    for (p = positions) {
-        translate([p[0], p[1], 0]) {
-            difference() {
-                cylinder(h=h, d=SCREW_BOSS);
-                translate([0, 0, -0.1])
-                    cylinder(h=h + 0.2, d=SCREW_D);
+module bottom_plate(w, d) {
+    color(cw_case(CW))
+    difference() {
+        translate([w / 2, d * COS_T / 2, 0])
+            rrect(w - 2 * WALL - 0.2, d * COS_T - 2 * WALL - 0.2, 2.4, BOTTOM_T);
+        for (p = bottom_screws(w, d))
+            translate([p[0], p[1], -0.1]) {
+                cylinder(h=BOTTOM_T + 0.2, d=2.4);
+                cylinder(h=1.3, d1=4.6, d2=2.4);
             }
-        }
-    }
-}
-
-module gasket_rails(h) {
-    inset = INNER_MARGIN - 0.5;
-    translate([inset, inset, 0])
-        difference() {
-            rounded_rect(CASE_OUTER_W - 2 * inset, CASE_OUTER_H - 2 * inset, 2.5, h);
-            translate([GASKET_W, GASKET_W, -0.1])
-                rounded_rect(
-                    CASE_OUTER_W - 2 * inset - 2 * GASKET_W,
-                    CASE_OUTER_H - 2 * inset - 2 * GASKET_W,
-                    1.5,
-                    h + 0.2
-                );
-        }
-}
-
-module case_top() {
-    color(cw_case(CW))
-    difference() {
-        union() {
-            rounded_rect(CASE_OUTER_W, CASE_OUTER_H, CASE_FILLET, CASE_TOP_Z);
-            translate([0.5, 0.5, -CASE_LIP])
-                rounded_rect(CASE_OUTER_W - 1.0, CASE_OUTER_H - 1.0, CASE_FILLET - 0.4, CASE_LIP);
-        }
-        translate([INNER_MARGIN, INNER_MARGIN, 2.0])
-            rounded_rect(PLATE_W, PLATE_H, 2.0, CASE_TOP_Z);
-        translate([INNER_MARGIN - 0.8, INNER_MARGIN - 0.8, CASE_TOP_Z - 3.2])
-            rounded_rect(PLATE_W + 1.6, PLATE_H + 1.6, 2.2, 3.5);
-        if (MOUNT == "gasket") {
-            translate([0, 0, CASE_TOP_Z - 4.5])
-                gasket_rails(GASKET_H + 0.4);
-        }
-        translate([CASE_OUTER_W - 28, CASE_OUTER_H - 22, CASE_TOP_Z - 6])
-            cylinder(h=8, d=ENC_BUSHING_D + 0.4);
-        translate([CASE_OUTER_W / 2 - 28, CASE_OUTER_H - 18, CASE_TOP_Z - 1.2])
-            cube([56, 14, 3], center=false);
-        translate([12, CASE_OUTER_H / 2 - 8, -1])
-            cube([8, 16, 6]);
-        keyboard_join_magnet_pockets(CASE_TOP_Z);
-        keyboard_pogo_window(CASE_TOP_Z);
-        for (p = [
-            [INNER_MARGIN + 4, INNER_MARGIN + 4],
-            [CASE_OUTER_W - INNER_MARGIN - 4, INNER_MARGIN + 4],
-            [INNER_MARGIN + 4, CASE_OUTER_H - INNER_MARGIN - 4],
-            [CASE_OUTER_W - INNER_MARGIN - 4, CASE_OUTER_H - INNER_MARGIN - 4],
-            [CASE_OUTER_W / 2, INNER_MARGIN + 4],
-            [CASE_OUTER_W / 2, CASE_OUTER_H - INNER_MARGIN - 4]
-        ])
+        for (p = [[24, 14], [w - 24, 14], [24, d * COS_T - 14], [w - 24, d * COS_T - 14]])
             translate([p[0], p[1], -0.1])
-                cylinder(h=CASE_TOP_Z + CASE_LIP + 0.2, d=SCREW_D + 0.3);
-    }
-    color(cw_accent(CW))
-        keyboard_align_pins(CASE_TOP_Z);
-}
-
-module case_bottom() {
-    color(cw_case(CW))
-    difference() {
-        rounded_rect(CASE_OUTER_W, CASE_OUTER_H, CASE_FILLET, CASE_BOT_Z);
-        translate([INNER_MARGIN - 1.0, INNER_MARGIN - 1.0, 2.5])
-            rounded_rect(PLATE_W + 2.0, PLATE_H + 2.0, 2.5, CASE_BOT_Z);
-        translate([
-            (CASE_OUTER_W - WEIGHT_W) / 2,
-            (CASE_OUTER_H - WEIGHT_H) / 2 - 8,
-            -0.1
-        ])
-            rounded_rect(WEIGHT_W, WEIGHT_H, 3.0, WEIGHT_RECESS + 0.2);
-        translate([CASE_OUTER_W / 2 - 14, 8, -0.1])
-            cube([28, 10, 4]);
-        translate([18, CASE_OUTER_H / 2 - 6, CASE_BOT_Z - 3])
-            cube([14, 12, 4]);
-        keyboard_join_magnet_pockets(CASE_BOT_Z);
-        keyboard_pogo_window(CASE_BOT_Z);
-        for (p = [
-            [INNER_MARGIN + 4, INNER_MARGIN + 4],
-            [CASE_OUTER_W - INNER_MARGIN - 4, INNER_MARGIN + 4],
-            [INNER_MARGIN + 4, CASE_OUTER_H - INNER_MARGIN - 4],
-            [CASE_OUTER_W - INNER_MARGIN - 4, CASE_OUTER_H - INNER_MARGIN - 4],
-            [CASE_OUTER_W / 2, INNER_MARGIN + 4],
-            [CASE_OUTER_W / 2, CASE_OUTER_H - INNER_MARGIN - 4]
-        ])
-            translate([p[0], p[1], -0.1])
-                cylinder(h=CASE_BOT_Z + 0.2, d=SCREW_D + 0.15);
-    }
-    translate([0, 0, 2.5])
-        screw_bosses(CASE_BOT_Z - 3.5);
-    color(cw_accent(CW))
-        keyboard_align_pins(CASE_BOT_Z);
-}
-
-module case_weight() {
-    color(cw_weight(CW))
-    difference() {
-        rounded_rect(WEIGHT_W - 0.4, WEIGHT_H - 0.4, 2.8, WEIGHT_Z);
-        for (x = [20, WEIGHT_W / 2, WEIGHT_W - 20])
-            for (y = [12, WEIGHT_H - 12])
-                translate([x, y, -0.1])
-                    cylinder(h=WEIGHT_Z + 0.2, d=2.5);
-        translate([WEIGHT_W / 2, WEIGHT_H / 2, WEIGHT_Z - 0.6])
+                cylinder(h=1.1, d=12);
+        translate([w / 2, d * COS_T / 2, BOTTOM_T - 0.6])
             linear_extrude(0.7)
-                text("theodorismmmm", size=5, halign="center", valign="center", font="Liberation Sans:style=Bold");
+                text("theodorismmmm", size=5, halign="center", valign="center", font="DejaVu Sans:style=Bold");
     }
 }
 
-module case_assembly() {
-    case_bottom();
-    translate([
-        (CASE_OUTER_W - WEIGHT_W) / 2 + 0.2,
-        (CASE_OUTER_H - WEIGHT_H) / 2 - 8 + 0.2,
-        -WEIGHT_Z + WEIGHT_RECESS
-    ])
-        case_weight();
-    translate([0, 0, CASE_BOT_Z + 0.2])
-        case_top();
+module kb_bottom() {
+    bottom_plate(KB_W, KB_D);
+}
+
+module kb_case() {
+    color(cw_case(CW))
+    difference() {
+        wedge_body(KB_W, KB_D, KB_R, KB_CHAMFER, KB_H_FRONT);
+        inner_cavity(KB_W, KB_D);
+        for (p = bottom_screws(KB_W, KB_D))
+            translate([p[0], p[1], BOTTOM_T - 0.1])
+                cylinder(h=5, d=2.0);
+        tilt_frame() {
+            well_cut(KB_WELL, KB_FLOOR_Z);
+            translate([MINI_CX, MINI_CY, -MINI_DEPTH])
+                rrect(MINI_W, MINI_D, 1.2, 5);
+            translate([MINI_CX, MINI_CY, KB_FLOOR_Z - 0.1])
+                rrect(MINI_W - 6, MINI_D - 4, 1.0, 20);
+            translate([KNOB_CX, KNOB_CY, KB_FLOOR_Z - 0.1])
+                cylinder(h=20, d=ENC_BUSHING_D + 0.4);
+            translate([KNOB_CX, KNOB_CY, KB_FLOOR_Z - 0.1])
+                rrect(14, 14, 1, -KB_FLOOR_Z - 2.5);
+        }
+        join_magnet_pockets(KB_W, -1);
+        for (y = PIN_YS)
+            translate([KB_W - 6, y * COS_T, PIN_Z])
+                rotate([0, 90, 0])
+                    cylinder(h=6.1, d=PIN_D - 0.05);
+        pogo_slot(KB_W, 1);
+        translate([KB_W - 6, POGO_Y - 8, 3])
+            cube([4.5, 16, 8]);
+        translate([42, KB_D * COS_T - 4, 6])
+            rotate([-90, 0, 0])
+                rrect(USB_C[0], USB_C[1], USB_C[1] / 2, 6);
+    }
+}
+
+module kb_align_pins() {
+    color(cw_accent(CW))
+    for (y = PIN_YS)
+        translate([KB_W - 2, y * COS_T, PIN_Z])
+            rotate([0, 90, 0])
+                cylinder(h=PIN_LEN + 2, d=PIN_D);
 }

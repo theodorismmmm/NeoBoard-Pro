@@ -1,2 +1,2 @@
 include <case_lib.scad>
-case_assembly();
+kb_case();
