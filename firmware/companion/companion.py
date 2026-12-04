@@ -29,8 +29,14 @@ MSG_IMAGE_END = 0x22
 MSG_OLED_TEXT = 0x30
 MSG_KEY_BIND = 0x40
 MSG_KEY_EVENT = 0x41
+MSG_LINK_MODE = 0x50
+MSG_BATTERY_STATUS = 0x51
 MSG_ACK = 0x7F
 MSG_NACK = 0x7E
+
+MODE_DETACHED = 0
+MODE_ATTACHED_POGO = 1
+MODE_STANDALONE_BLE = 2
 
 
 def crc16(data: bytes) -> int:
@@ -221,6 +227,18 @@ def build_stats_with_net(net: NetRate) -> bytes:
     return bytes(base)
 
 
+def describe_mode(payload: bytes) -> str:
+    if len(payload) < 3:
+        return "mode unknown"
+    mode, detect, bat = payload[0], payload[1], payload[2]
+    names = {
+        MODE_DETACHED: "detached",
+        MODE_ATTACHED_POGO: "attached-pogo",
+        MODE_STANDALONE_BLE: "standalone-ble",
+    }
+    return f"{names.get(mode, str(mode))} detect={detect} bat={bat}%"
+
+
 def run_loop(
     link: SidebarLink,
     interval: float,
@@ -246,9 +264,14 @@ def run_loop(
         link.send(MSG_SYSTEM_STATS, build_stats_with_net(net))
         link.wait_ack(0.5)
         msg = link.recv(0.05)
-        if msg is not None and msg[0] == MSG_KEY_EVENT and len(msg[1]) >= 2:
-            key_index, pressed = msg[1][0], msg[1][1]
-            print(f"key {key_index} {'down' if pressed else 'up'}", flush=True)
+        if msg is not None:
+            if msg[0] == MSG_KEY_EVENT and len(msg[1]) >= 2:
+                key_index, pressed = msg[1][0], msg[1][1]
+                print(f"key {key_index} {'down' if pressed else 'up'}", flush=True)
+            elif msg[0] == MSG_LINK_MODE:
+                print(describe_mode(msg[1]), flush=True)
+            elif msg[0] == MSG_BATTERY_STATUS and len(msg[1]) >= 2:
+                print(f"sidebar-bat {msg[1][0]}% charging={msg[1][1]}", flush=True)
         time.sleep(interval)
 
 
@@ -263,13 +286,27 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     p.add_argument("--completion-tokens", type=int, default=0)
     p.add_argument("--ping", action="store_true")
     p.add_argument("--stats-once", action="store_true")
+    p.add_argument("--transport", choices=["serial", "ble"], default="serial")
+    p.add_argument("--ble-name", default="the-keyboard-sidebar")
+    p.add_argument("--prefer-attached", action="store_true")
     return p.parse_args(argv)
+
 
 
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
+    if args.transport == "ble":
+        print(f"ble transport selected name={args.ble_name}")
+        print("open serial bridge or nordic uart port mapped to --port")
     link = SidebarLink(args.port, args.baud)
     try:
+        link.send(MSG_PING, b"tk")
+        boot = link.recv(0.8)
+        if boot is not None and boot[0] == MSG_LINK_MODE:
+            print(describe_mode(boot[1]), flush=True)
+        elif boot is not None and boot[0] == MSG_PONG:
+            print("pong", flush=True)
+
         if args.ping:
             link.send(MSG_PING, b"tk")
             msg = link.recv(1.0)
@@ -287,6 +324,9 @@ def main(argv: list[str]) -> int:
 
         if args.image is not None:
             send_image(link, args.image)
+
+        if args.prefer_attached:
+            link.send(MSG_OLED_TEXT, pack_oled_text(0, "prefer attached"))
 
         run_loop(
             link,

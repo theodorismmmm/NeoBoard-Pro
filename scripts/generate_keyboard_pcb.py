@@ -196,6 +196,7 @@ def build_nets(keys):
             "UART_TX",
             "UART_RX",
             "SIDE_5V",
+            "DETECT",
             "DISP_CS",
             "DISP_DC",
             "DISP_RST",
@@ -277,7 +278,7 @@ def generate():
             {"num": "3", "name": "SDA", "etype": "passive"},
             {"num": "4", "name": "SCL", "etype": "passive"},
             {"num": "5", "name": "TX", "etype": "passive"},
-            {"num": "6", "name": "RX", "etype": "passive"},
+            {"num": "6", "name": "DETECT", "etype": "passive"},
         ]),
         ("SW_ENC", "EC11", 320, 40, [
             {"num": "A", "name": "A", "etype": "passive"},
@@ -767,7 +768,7 @@ def generate():
         ("3", 0.0, -1.5, "I2C_SDA"),
         ("4", 0.0, 1.5, "I2C_SCL"),
         ("5", 0.0, 4.5, "UART_TX"),
-        ("6", 0.0, 7.5, "UART_RX"),
+        ("6", 0.0, 7.5, "DETECT"),
     ]
     pogo_pads = []
     for num, px, py, nname in pogo_map:

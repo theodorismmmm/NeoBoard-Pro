@@ -22,8 +22,29 @@ enum class MsgType : uint8_t {
   OledText = 0x30,
   KeyBind = 0x40,
   KeyEvent = 0x41,
+  LinkMode = 0x50,
+  BatteryStatus = 0x51,
   Ack = 0x7F,
   Nack = 0x7E,
+};
+
+enum class LinkMode : uint8_t {
+  Detached = 0,
+  AttachedPogo = 1,
+  StandaloneBle = 2,
+};
+
+struct __attribute__((packed)) LinkModePayload {
+  uint8_t mode;
+  uint8_t detect_level;
+  uint8_t battery_percent;
+  uint8_t reserved;
+};
+
+struct __attribute__((packed)) BatteryStatusPayload {
+  uint8_t percent;
+  uint8_t charging;
+  uint16_t millivolts;
 };
 
 struct __attribute__((packed)) Header {

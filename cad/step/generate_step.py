@@ -125,6 +125,23 @@ def plate():
     return plate
 
 
+
+
+def magnet_row():
+    mags = None
+    for i, y in enumerate([-50.0, -20.0, 20.0, 50.0]):
+        cyl = cq.Workplane("YZ").transformed(offset=(0, y, 6)).circle(3.0).extrude(3.0)
+        mags = cyl if mags is None else mags.union(cyl)
+    return mags
+
+
+def align_pins():
+    pins = None
+    for y in [-35.0, 35.0]:
+        pin = cq.Workplane("YZ").transformed(offset=(0, y, 6)).circle(1.5).extrude(5.0)
+        pins = pin if pins is None else pins.union(pin)
+    return pins
+
 def export(name, workplane):
     path = OUT / name
     cq.exporters.export(workplane, str(path))
@@ -139,6 +156,8 @@ def main():
     export("sidebar_case.step", sidebar_case())
     export("knob.step", knob())
     export("plate.step", plate())
+    export("join_magnets.step", magnet_row())
+    export("join_align_pins.step", align_pins())
 
 
 if __name__ == "__main__":

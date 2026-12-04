@@ -36,6 +36,15 @@
       "keycap_alpha": [237, 224, 199],
       "keycap_mod": [224, 115, 51],
       "legend": [64, 46, 26]
+    },
+    "black": {
+      "label": "Black Anodized",
+      "case": [15, 15, 18],
+      "accent": [46, 46, 51],
+      "weight": [10, 10, 12],
+      "keycap_alpha": [20, 20, 23],
+      "keycap_mod": [31, 31, 33],
+      "legend": [107, 107, 115]
     }
   }
 }

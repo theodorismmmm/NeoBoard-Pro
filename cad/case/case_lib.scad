@@ -4,6 +4,37 @@ include <../common/layout.scad>
 
 CW = COLORWAY;
 
+function join_magnet_ys() = [
+    18,
+    CASE_OUTER_H * 0.35,
+    CASE_OUTER_H * 0.65,
+    CASE_OUTER_H - 18
+];
+
+function join_align_ys() = [
+    CASE_OUTER_H * 0.22,
+    CASE_OUTER_H * 0.78
+];
+
+module keyboard_join_magnet_pockets(through_z) {
+    for (y = join_magnet_ys())
+        translate([CASE_OUTER_W - MAGNET_H - 0.4, y, through_z / 2])
+            rotate([0, 90, 0])
+                cylinder(h=MAGNET_H + MAGNET_POCKET_CLEAR, d=MAGNET_D + MAGNET_POCKET_CLEAR);
+}
+
+module keyboard_align_pins(through_z) {
+    for (y = join_align_ys())
+        translate([CASE_OUTER_W - 0.2, y, through_z / 2])
+            rotate([0, 90, 0])
+                cylinder(h=ALIGN_PIN_L, d=ALIGN_PIN_D);
+}
+
+module keyboard_pogo_window(through_z) {
+    translate([CASE_OUTER_W - 2.2, CASE_OUTER_H / 2 - POGO_WINDOW_H / 2, through_z / 2 - POGO_WINDOW_W / 2])
+        cube([3.0, POGO_WINDOW_H, POGO_WINDOW_W]);
+}
+
 module screw_bosses(h) {
     positions = [
         [INNER_MARGIN + 4, INNER_MARGIN + 4],
@@ -61,6 +92,8 @@ module case_top() {
             cube([56, 14, 3], center=false);
         translate([12, CASE_OUTER_H / 2 - 8, -1])
             cube([8, 16, 6]);
+        keyboard_join_magnet_pockets(CASE_TOP_Z);
+        keyboard_pogo_window(CASE_TOP_Z);
         for (p = [
             [INNER_MARGIN + 4, INNER_MARGIN + 4],
             [CASE_OUTER_W - INNER_MARGIN - 4, INNER_MARGIN + 4],
@@ -72,6 +105,8 @@ module case_top() {
             translate([p[0], p[1], -0.1])
                 cylinder(h=CASE_TOP_Z + CASE_LIP + 0.2, d=SCREW_D + 0.3);
     }
+    color(cw_accent(CW))
+        keyboard_align_pins(CASE_TOP_Z);
 }
 
 module case_bottom() {
@@ -90,6 +125,8 @@ module case_bottom() {
             cube([28, 10, 4]);
         translate([18, CASE_OUTER_H / 2 - 6, CASE_BOT_Z - 3])
             cube([14, 12, 4]);
+        keyboard_join_magnet_pockets(CASE_BOT_Z);
+        keyboard_pogo_window(CASE_BOT_Z);
         for (p = [
             [INNER_MARGIN + 4, INNER_MARGIN + 4],
             [CASE_OUTER_W - INNER_MARGIN - 4, INNER_MARGIN + 4],
@@ -103,6 +140,8 @@ module case_bottom() {
     }
     translate([0, 0, 2.5])
         screw_bosses(CASE_BOT_Z - 3.5);
+    color(cw_accent(CW))
+        keyboard_align_pins(CASE_BOT_Z);
 }
 
 module case_weight() {

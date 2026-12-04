@@ -17,6 +17,12 @@ constexpr uint8_t PIN_OLED_SCL = 5;
 constexpr uint8_t PIN_KEYS[sidebar::kKeyCount] = {6, 7, 8, 9, 10, 11};
 constexpr uint8_t PIN_LINK_TX = 0;
 constexpr uint8_t PIN_LINK_RX = 1;
+#ifndef PIN_DETECT
+#define PIN_DETECT 14
+#endif
+#ifndef PIN_BAT_ADC
+#define PIN_BAT_ADC 26
+#endif
 #define LINK_SERIAL Serial1
 #elif defined(ARDUINO_ARCH_NRF52)
 constexpr uint8_t PIN_TFT_CS = 7;
@@ -28,6 +34,12 @@ constexpr uint8_t PIN_OLED_SCL = 25;
 constexpr uint8_t PIN_KEYS[sidebar::kKeyCount] = {2, 3, 4, 5, 9, 10};
 constexpr uint8_t PIN_LINK_TX = 16;
 constexpr uint8_t PIN_LINK_RX = 15;
+#ifndef PIN_DETECT
+#define PIN_DETECT 14
+#endif
+#ifndef PIN_BAT_ADC
+#define PIN_BAT_ADC A0
+#endif
 #define LINK_SERIAL Serial1
 #else
 constexpr uint8_t PIN_TFT_CS = 17;
@@ -39,11 +51,21 @@ constexpr uint8_t PIN_OLED_SCL = 5;
 constexpr uint8_t PIN_KEYS[sidebar::kKeyCount] = {6, 7, 8, 9, 10, 11};
 constexpr uint8_t PIN_LINK_TX = 0;
 constexpr uint8_t PIN_LINK_RX = 1;
+#ifndef PIN_DETECT
+#define PIN_DETECT 14
+#endif
+#ifndef PIN_BAT_ADC
+#define PIN_BAT_ADC 26
+#endif
 #define LINK_SERIAL Serial1
 #endif
 
 #ifndef SIDEBAR_BAUD
 #define SIDEBAR_BAUD 115200
+#endif
+
+#ifndef SIDEBAR_HAS_BLE
+#define SIDEBAR_HAS_BLE 0
 #endif
 
 Adafruit_ST7789 tft = Adafruit_ST7789(PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);
@@ -66,6 +88,24 @@ uint8_t key_actions[sidebar::kKeyCount] = {0, 1, 2, 3, 4, 5};
 uint16_t key_params[sidebar::kKeyCount] = {0};
 bool key_prev[sidebar::kKeyCount] = {false};
 char oled_lines[4][33] = {{0}};
+sidebar::LinkMode current_mode = sidebar::LinkMode::Detached;
+bool detect_attached = false;
+uint8_t local_battery_percent = 100;
+uint32_t last_mode_ms = 0;
+uint32_t last_bat_ms = 0;
+
+void refresh_oled();
+
+const char *mode_label() {
+  switch (current_mode) {
+    case sidebar::LinkMode::AttachedPogo:
+      return "attached pogo";
+    case sidebar::LinkMode::StandaloneBle:
+      return "standalone ble";
+    default:
+      return "detached";
+  }
+}
 
 void draw_idle_tft() {
   tft.fillScreen(ST77XX_BLACK);
@@ -79,6 +119,54 @@ void draw_idle_tft() {
   tft.print("sidebar ready");
   tft.setCursor(16, 72);
   tft.print("author theodorismmmm");
+  tft.setCursor(16, 92);
+  tft.print(mode_label());
+  tft.setCursor(16, 108);
+  tft.printf("bat %u%%", local_battery_percent);
+}
+
+bool read_detect_attached() {
+  return digitalRead(PIN_DETECT) == LOW;
+}
+
+uint8_t read_battery_percent() {
+  const int raw = analogRead(PIN_BAT_ADC);
+  const float volts = (raw / 1023.0f) * 3.6f * 2.0f;
+  if (volts <= 3.3f) {
+    return 0;
+  }
+  if (volts >= 4.15f) {
+    return 100;
+  }
+  return static_cast<uint8_t>((volts - 3.3f) * 100.0f / 0.85f);
+}
+
+void publish_mode() {
+  sidebar::LinkModePayload payload{};
+  payload.mode = static_cast<uint8_t>(current_mode);
+  payload.detect_level = detect_attached ? 1 : 0;
+  payload.battery_percent = local_battery_percent;
+  link.send(sidebar::MsgType::LinkMode, reinterpret_cast<const uint8_t *>(&payload), sizeof(payload));
+}
+
+void update_link_mode(bool force = false) {
+  const bool attached = read_detect_attached();
+  sidebar::LinkMode next = sidebar::LinkMode::Detached;
+  if (attached) {
+    next = sidebar::LinkMode::AttachedPogo;
+  } else if (SIDEBAR_HAS_BLE) {
+    next = sidebar::LinkMode::StandaloneBle;
+  }
+  if (force || attached != detect_attached || next != current_mode) {
+    detect_attached = attached;
+    current_mode = next;
+    strncpy(oled_lines[1], mode_label(), 32);
+    oled_lines[1][32] = '\0';
+    snprintf(oled_lines[2], 33, "bat %u%%", local_battery_percent);
+    refresh_oled();
+    draw_idle_tft();
+    publish_mode();
+  }
 }
 
 void refresh_oled() {
@@ -281,6 +369,7 @@ void dispatch(const sidebar::Header &hdr, const uint8_t *payload) {
 void setup() {
   pinMode(PIN_TFT_BL, OUTPUT);
   digitalWrite(PIN_TFT_BL, HIGH);
+  pinMode(PIN_DETECT, INPUT_PULLUP);
 
   for (uint8_t i = 0; i < sidebar::kKeyCount; ++i) {
     pinMode(PIN_KEYS[i], INPUT_PULLUP);
@@ -290,7 +379,6 @@ void setup() {
   tft.init(240, 320);
   tft.setRotation(0);
   tft.fillScreen(ST77XX_BLACK);
-  draw_idle_tft();
 
 #if defined(ARDUINO_ARCH_RP2040)
   Wire.setSDA(PIN_OLED_SDA);
@@ -304,19 +392,35 @@ void setup() {
   if (oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
     strncpy(oled_lines[0], "the-keyboard", 32);
     strncpy(oled_lines[1], "sidebar online", 32);
-    strncpy(oled_lines[2], "link 115200", 32);
+    strncpy(oled_lines[2], "detect wait", 32);
     strncpy(oled_lines[3], "theodorismmmm", 32);
     refresh_oled();
   }
 
   LINK_SERIAL.begin(SIDEBAR_BAUD);
   link.begin();
+  local_battery_percent = read_battery_percent();
+  update_link_mode(true);
+  last_mode_ms = millis();
+  last_bat_ms = millis();
 }
 
 void loop() {
+  const uint32_t now = millis();
+  if (now - last_bat_ms > 2000) {
+    local_battery_percent = read_battery_percent();
+    last_bat_ms = now;
+  }
+  if (now - last_mode_ms > 100) {
+    update_link_mode(false);
+    last_mode_ms = now;
+  }
+
   sidebar::Header hdr{};
-  if (link.poll(hdr, rx_payload, sizeof(rx_payload))) {
-    dispatch(hdr, rx_payload);
+  if (current_mode == sidebar::LinkMode::AttachedPogo || current_mode == sidebar::LinkMode::StandaloneBle) {
+    if (link.poll(hdr, rx_payload, sizeof(rx_payload))) {
+      dispatch(hdr, rx_payload);
+    }
   }
   scan_keys();
   delay(1);
