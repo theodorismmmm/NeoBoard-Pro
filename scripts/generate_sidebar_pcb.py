@@ -41,31 +41,46 @@ DOCS_DIR = "/workspace/docs/renders"
 
 def key_layout():
     keys = []
-    idx = 1
-    for r in range(3):
-        for c in range(2):
-            keys.append(
-                {
-                    "ref": f"SW{idx}",
-                    "name": f"M{idx}",
-                    "row": r,
-                    "col": c,
-                    "x": 22.0 + c * U,
-                    "y": 78.0 + r * U,
-                }
-            )
-            idx += 1
+    start_x = 22.0
+    start_y = 22.0
+    positions = [
+        (0, 0, "M1"),
+        (1, 0, "M2"),
+        (0, 1, "M3"),
+        (1, 1, "M4"),
+        (0, 2, "M5"),
+        (1, 2, "M6"),
+    ]
+    for i, (cx, cy, name) in enumerate(positions, start=1):
+        keys.append(
+            {
+                "ref": f"SW{i}",
+                "dref": f"D{i}",
+                "name": name,
+                "x": start_x + cx * U,
+                "y": start_y + cy * U,
+                "row": cy,
+                "col": cx,
+                "idx": i,
+            }
+        )
     return keys
 
 
 def build_nets(keys):
-    nets = ["GND", "3V3", "5V", "USB_D+", "USB_D-", "I2C_SDA", "I2C_SCL", "UART_TX", "UART_RX"]
-    for r in sorted({k["row"] for k in keys}):
-        nets.append(f"ROW{r}")
-    for c in sorted({k["col"] for k in keys}):
-        nets.append(f"COL{c}")
+    nets = ["ROW0", "ROW1", "ROW2", "COL0", "COL1"]
+    for k in keys:
+        nets.append(f"SW{k['idx']}_MID")
     nets.extend(
         [
+            "GND",
+            "3V3",
+            "5V",
+            "VBUS",
+            "I2C_SDA",
+            "I2C_SCL",
+            "UART_TX",
+            "UART_RX",
             "TFT_CS",
             "TFT_DC",
             "TFT_RST",
@@ -74,29 +89,14 @@ def build_nets(keys):
             "TFT_BL",
             "OLED_SDA",
             "OLED_SCL",
-            "SWD_CLK",
-            "SWD_DIO",
+            "SWDCLK",
+            "SWDIO",
             "RESET",
+            "USB_D+",
+            "USB_D-",
         ]
     )
     return nets
-
-
-def pad_list(net_id, mapping, sx=1.0, sy=1.0):
-    pads = []
-    for num, px, py, nname in mapping:
-        pads.append(
-            {
-                "num": str(num),
-                "x": px,
-                "y": py,
-                "sx": sx,
-                "sy": sy,
-                "net_id": net_id[nname],
-                "net_name": nname,
-            }
-        )
-    return pads
 
 
 def generate():
@@ -111,8 +111,7 @@ def generate():
 
     write_text(os.path.join(OUT_DIR, "sidebar.kicad_pro"), kicad_pro("sidebar", paper="A4"))
 
-    sch = [sch_header("Sidebar Macro Pad PCB")]
-    sch.append("\t(lib_symbols)\n")
+    sch = [sch_header("Sidebar Macro Pad Module", paper="A4")]
     for i, k in enumerate(keys):
         x = 30 + (i % 3) * 45
         y = 30 + (i // 3) * 35
@@ -133,66 +132,46 @@ def generate():
         sch.append(sch_label(f"ROW{k['row']}", x - 15, y + 1.27))
         sch.append(sch_wire(x - 12.7, y - 1.27, x - 10.16, y - 1.27))
         sch.append(sch_wire(x - 12.7, y + 1.27, x - 10.16, y + 1.27))
-
     blocks = [
-        (
-            "U1",
-            "RP2040",
-            180,
-            40,
-            [
-                {"num": "1", "name": "VDD", "etype": "power_in"},
-                {"num": "2", "name": "GND", "etype": "power_in"},
-                {"num": "3", "name": "USB_D+", "etype": "bidirectional"},
-                {"num": "4", "name": "USB_D-", "etype": "bidirectional"},
-                {"num": "5", "name": "SDA", "etype": "bidirectional"},
-                {"num": "6", "name": "SCL", "etype": "bidirectional"},
-                {"num": "7", "name": "TX", "etype": "output"},
-                {"num": "8", "name": "RX", "etype": "input"},
-            ],
-        ),
-        (
-            "J1",
-            "Pogo_6Pin_Host",
-            260,
-            40,
-            [
-                {"num": "1", "name": "SIDE_5V", "etype": "passive"},
-                {"num": "2", "name": "GND", "etype": "passive"},
-                {"num": "3", "name": "SDA", "etype": "passive"},
-                {"num": "4", "name": "SCL", "etype": "passive"},
-                {"num": "5", "name": "TX", "etype": "passive"},
-                {"num": "6", "name": "RX", "etype": "passive"},
-            ],
-        ),
-        (
-            "DISP1",
-            "ST7789_2p4",
-            260,
-            95,
-            [
-                {"num": "1", "name": "VCC", "etype": "power_in"},
-                {"num": "2", "name": "GND", "etype": "power_in"},
-                {"num": "3", "name": "SCL", "etype": "input"},
-                {"num": "4", "name": "SDA", "etype": "bidirectional"},
-                {"num": "5", "name": "RES", "etype": "input"},
-                {"num": "6", "name": "DC", "etype": "input"},
-                {"num": "7", "name": "CS", "etype": "input"},
-                {"num": "8", "name": "BL", "etype": "input"},
-            ],
-        ),
-        (
-            "OLED1",
-            "SSD1306_0p96",
-            180,
-            95,
-            [
-                {"num": "1", "name": "VCC", "etype": "power_in"},
-                {"num": "2", "name": "GND", "etype": "power_in"},
-                {"num": "3", "name": "SCL", "etype": "input"},
-                {"num": "4", "name": "SDA", "etype": "bidirectional"},
-            ],
-        ),
+        ("U1", "RP2040", 180, 40, [
+            {"num": "1", "name": "VDD", "etype": "power_in"},
+            {"num": "2", "name": "GND", "etype": "power_in"},
+            {"num": "3", "name": "USB_D+", "etype": "bidirectional"},
+            {"num": "4", "name": "USB_D-", "etype": "bidirectional"},
+            {"num": "5", "name": "SDA", "etype": "bidirectional"},
+            {"num": "6", "name": "SCL", "etype": "bidirectional"},
+            {"num": "7", "name": "TX", "etype": "output"},
+            {"num": "8", "name": "RX", "etype": "input"},
+        ]),
+        ("U2", "AMS1117-3.3", 180, 90, [
+            {"num": "1", "name": "GND", "etype": "power_in"},
+            {"num": "2", "name": "VOUT", "etype": "power_out"},
+            {"num": "3", "name": "VIN", "etype": "power_in"},
+        ]),
+        ("J1", "Pogo_6Pin_Host", 260, 40, [
+            {"num": "1", "name": "5V", "etype": "passive"},
+            {"num": "2", "name": "GND", "etype": "passive"},
+            {"num": "3", "name": "SDA", "etype": "passive"},
+            {"num": "4", "name": "SCL", "etype": "passive"},
+            {"num": "5", "name": "TX", "etype": "passive"},
+            {"num": "6", "name": "RX", "etype": "passive"},
+        ]),
+        ("TFT1", "ST7789_2p4", 260, 90, [
+            {"num": "1", "name": "VCC", "etype": "power_in"},
+            {"num": "2", "name": "GND", "etype": "power_in"},
+            {"num": "3", "name": "SCK", "etype": "input"},
+            {"num": "4", "name": "MOSI", "etype": "input"},
+            {"num": "5", "name": "CS", "etype": "input"},
+            {"num": "6", "name": "DC", "etype": "input"},
+            {"num": "7", "name": "RST", "etype": "input"},
+            {"num": "8", "name": "BL", "etype": "input"},
+        ]),
+        ("OLED1", "SSD1306_0p96", 320, 40, [
+            {"num": "1", "name": "GND", "etype": "power_in"},
+            {"num": "2", "name": "VCC", "etype": "power_in"},
+            {"num": "3", "name": "SCL", "etype": "input"},
+            {"num": "4", "name": "SDA", "etype": "bidirectional"},
+        ]),
     ]
     for ref, value, x, y, pins in blocks:
         sch.append(sch_symbol_box(ref, value, x, y, pins, "Device:R"))
@@ -200,196 +179,254 @@ def generate():
     sch.append(sch_label("GND", 165, 37.5))
     sch.append(sch_junction(165, 35))
     sch.append(
-        f'\t(text "Sidebar macro pad\\nAuthor: theodorismmmm\\n6 MX keys + ST7789 + SSD1306 + RP2040"\n'
-        f'\t\t(exclude_from_sim no) (at 40 140 0)\n'
+        f'\t(text "Sidebar macro pad\\n6x MX + 2.4in TFT + 0.96 OLED\\nAuthor: theodorismmmm"\n'
+        f'\t\t(exclude_from_sim no) (at 40 130 0)\n'
         f'\t\t(effects (font (size 2 2) (thickness 0.3)) (justify left bottom))\n'
         f'\t\t(uuid "{uid()}"))\n'
     )
     sch.append(")\n")
     write_text(os.path.join(OUT_DIR, "sidebar.kicad_sch"), "".join(sch))
 
-    pcb = [pcb_header("Sidebar Macro Pad PCB")]
+    pcb = [pcb_header("Sidebar Macro Pad Module")]
     pcb.append(net_block(nets))
-    pcb.append("\t(setup\n\t\t(pad_to_mask_clearance 0.05)\n\t)\n")
-    pcb.append(outline_rect(0, 0, BOARD_W, BOARD_H, radius=2.5))
+    pcb.append(
+        "\t(setup\n"
+        "\t\t(pad_to_mask_clearance 0.05)\n"
+        "\t\t(allow_soldermask_bridges_in_footprints no)\n"
+        "\t\t(pcbplotparams\n"
+        "\t\t\t(layerselection 0x00010fc_ffffffff)\n"
+        "\t\t\t(plot_on_all_layers_selection 0x0000000_00000000)\n"
+        "\t\t\t(disableapertmacros no)\n"
+        "\t\t\t(usegerberextensions no)\n"
+        "\t\t\t(usegerberattributes yes)\n"
+        "\t\t\t(usegerberadvancedattributes yes)\n"
+        "\t\t\t(creategerberjobfile yes)\n"
+        "\t\t\t(dashed_line_dash_ratio 12.000000)\n"
+        "\t\t\t(dashed_line_gap_ratio 3.000000)\n"
+        "\t\t\t(svgprecision 4)\n"
+        "\t\t\t(plotframeref no)\n"
+        "\t\t\t(viasonmask no)\n"
+        "\t\t\t(mode 1)\n"
+        "\t\t\t(useauxorigin no)\n"
+        "\t\t\t(hpglpennumber 1)\n"
+        "\t\t\t(hpglpenspeed 20)\n"
+        "\t\t\t(hpglpendiameter 15.000000)\n"
+        "\t\t\t(pdf_front_fp_property_popups yes)\n"
+        "\t\t\t(pdf_back_fp_property_popups yes)\n"
+        "\t\t\t(dxfpolygonmode yes)\n"
+        "\t\t\t(dxfimperialunits yes)\n"
+        "\t\t\t(dxfusepcbnewfont yes)\n"
+        "\t\t\t(psnegative no)\n"
+        "\t\t\t(psa4output no)\n"
+        "\t\t\t(plotreference yes)\n"
+        "\t\t\t(plotvalue yes)\n"
+        "\t\t\t(plotfptext yes)\n"
+        "\t\t\t(plotinvisibletext no)\n"
+        "\t\t\t(sketchpadsonfab no)\n"
+        "\t\t\t(subtractmaskfromsilk no)\n"
+        "\t\t\t(outputformat 1)\n"
+        "\t\t\t(mirror no)\n"
+        "\t\t\t(drillshape 1)\n"
+        "\t\t\t(scaleselection 1)\n"
+        "\t\t\t(outputdirectory \"gerbers/\")\n"
+        "\t\t)\n"
+        "\t)\n"
+    )
+    pcb.append(outline_rect(0, 0, BOARD_W, BOARD_H, radius=2.0))
 
     render_pads = []
     render_traces = []
-    silk_texts = [{"x": 8, "y": 6, "t": "theodorismmmm sidebar", "side": "top"}]
+    silk_texts = [{"x": 6, "y": 6, "t": "theodorismmmm SIDEBAR", "side": "top"}]
     holes = []
     gerber_fcu = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
     gerber_bcu = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
-    gerber_fmask = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
-    gerber_bmask = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
+    gerber_fmask = []
+    gerber_bmask = []
     gerber_fsilk = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
-    gerber_bsilk = []
+    gerber_bsilk = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
     gerber_edge = [gerber_rect_outline(0, 0, BOARD_W, BOARD_H)]
 
+    col_bus_y = {0: BOARD_H - 10.0, 1: BOARD_H - 12.0}
+    row_bus_x = {0: 5.0, 1: 6.5, 2: 8.0}
+
     for k in keys:
-        col_n = f"COL{k['col']}"
-        row_n = f"ROW{k['row']}"
+        mid = f"SW{k['idx']}_MID"
+        col = f"COL{k['col']}"
+        row = f"ROW{k['row']}"
         pcb.append(
             mx_hotswap_footprint(
                 k["ref"],
                 k["x"],
                 k["y"],
-                net_id[col_n],
-                col_n,
-                net_id[row_n],
-                row_n,
+                net_id[col],
+                col,
+                net_id[mid],
+                mid,
             )
         )
-        dref = k["ref"].replace("SW", "D")
-        dx, dy = k["x"] + 9.0, k["y"]
+        dx = k["x"] + 8.5
+        dy = k["y"]
         pcb.append(
             diode_footprint(
-                dref,
+                k["dref"],
                 dx,
                 dy,
-                net_id[row_n],
-                row_n,
-                net_id[col_n],
-                col_n,
+                net_id[mid],
+                mid,
+                net_id[row],
+                row,
                 rot=90,
+            )
+        )
+        pad1x, pad1y = k["x"] - 6.35, k["y"] - 2.54
+        pad2x, pad2y = k["x"] + 5.0, k["y"] - 5.08
+        mid_x, mid_y = dx - 1.65, dy
+        row_x, row_y = dx + 1.65, dy
+        pcb.append(segment(pad2x, pad2y, mid_x, pad2y, 0.25, "B.Cu", net_id[mid], mid))
+        pcb.append(segment(mid_x, pad2y, mid_x, mid_y, 0.25, "B.Cu", net_id[mid], mid))
+        pcb.append(via(mid_x, mid_y, net_id[mid]))
+        pcb.append(
+            route_manhattan(
+                [(pad1x, pad1y), (pad1x, col_bus_y[k["col"]]), (k["x"], col_bus_y[k["col"]])],
+                0.25,
+                "B.Cu",
+                net_id[col],
+                col,
             )
         )
         pcb.append(
             route_manhattan(
-                [(k["x"] + 5.0, k["y"] - 5.08), (dx, dy)],
+                [(row_x, row_y), (row_bus_x[k["row"]], row_y), (row_bus_x[k["row"]], k["y"])],
                 0.25,
-                "B.Cu",
-                net_id[col_n],
-                col_n,
+                "F.Cu",
+                net_id[row],
+                row,
             )
         )
-        render_pads.append({"x": k["x"], "y": k["y"], "sx": 14, "sy": 14, "shape": "rect", "side": "both", "kind": "switch", "hole": 4})
-        render_pads.append({"x": dx, "y": dy, "sx": 2.5, "sy": 1.4, "shape": "rect", "side": "top"})
-        render_traces.append({"x1": k["x"] + 5.0, "y1": k["y"] - 5.08, "x2": dx, "y2": dy, "w": 0.25, "side": "bottom"})
-        gerber_bcu.append(gerber_flash(k["x"] - 6.35, k["y"] - 2.54, 13))
-        gerber_bcu.append(gerber_flash(k["x"] + 5.0, k["y"] - 5.08, 13))
-        gerber_bmask.append(gerber_flash(k["x"] - 6.35, k["y"] - 2.54, 13))
-        gerber_bmask.append(gerber_flash(k["x"] + 5.0, k["y"] - 5.08, 13))
+        render_pads.extend(
+            [
+                {"x": k["x"], "y": k["y"], "sx": 7, "sy": 7, "shape": "rect", "side": "top", "kind": "switch"},
+                {"x": pad1x, "y": pad1y, "sx": 1.3, "sy": 1.25, "shape": "rect", "side": "bottom"},
+                {"x": pad2x, "y": pad2y, "sx": 1.3, "sy": 1.25, "shape": "rect", "side": "bottom"},
+                {"x": mid_x, "y": mid_y, "sx": 0.5, "sy": 0.6, "shape": "rect", "side": "top"},
+                {"x": row_x, "y": row_y, "sx": 0.5, "sy": 0.6, "shape": "rect", "side": "top"},
+                {"x": k["x"], "y": k["y"], "sx": 2.1, "sy": 2.1, "shape": "circle", "side": "both", "hole": 4.0},
+            ]
+        )
+        render_traces.extend(
+            [
+                {"x1": pad2x, "y1": pad2y, "x2": mid_x, "y2": pad2y, "w": 0.3, "side": "bottom"},
+                {"x1": mid_x, "y1": pad2y, "x2": mid_x, "y2": mid_y, "w": 0.3, "side": "bottom"},
+                {"x1": pad1x, "y1": pad1y, "x2": pad1x, "y2": col_bus_y[k["col"]], "w": 0.3, "side": "bottom"},
+                {"x1": row_x, "y1": row_y, "x2": row_bus_x[k["row"]], "y2": row_y, "w": 0.3, "side": "top"},
+            ]
+        )
+        holes.append((k["x"], k["y"], 3))
+        holes.append((k["x"] - 3.81, k["y"] + 2.54, 2))
+        holes.append((k["x"] + 2.54, k["y"] + 5.08, 2))
+        holes.append((mid_x, mid_y, 1))
+        gerber_bcu.append(gerber_flash(pad1x, pad1y, 13))
+        gerber_bcu.append(gerber_flash(pad2x, pad2y, 13))
+        gerber_fcu.append(gerber_flash(mid_x, mid_y, 14))
+        gerber_fcu.append(gerber_flash(row_x, row_y, 14))
+        gerber_bmask.append(gerber_flash(pad1x, pad1y, 13))
+        gerber_bmask.append(gerber_flash(pad2x, pad2y, 13))
+        gerber_fmask.append(gerber_flash(mid_x, mid_y, 14))
         gerber_fsilk.append(gerber_draw_line(k["x"] - 7, k["y"] - 7, k["x"] + 7, k["y"] - 7))
         gerber_fsilk.append(gerber_draw_line(k["x"] + 7, k["y"] - 7, k["x"] + 7, k["y"] + 7))
         gerber_fsilk.append(gerber_draw_line(k["x"] + 7, k["y"] + 7, k["x"] - 7, k["y"] + 7))
         gerber_fsilk.append(gerber_draw_line(k["x"] - 7, k["y"] + 7, k["x"] - 7, k["y"] - 7))
         silk_texts.append({"x": k["x"] - 3, "y": k["y"] - 8.5, "t": k["ref"], "side": "top"})
-        holes.append((k["x"], k["y"], 0))
-        holes.append((k["x"] - 3.81, k["y"] + 2.54, 0))
-        holes.append((k["x"] + 2.54, k["y"] + 5.08, 0))
 
     for c in range(2):
-        ys = 70.0 + c * 2.0
-        pcb.append(segment(10, ys, 70, ys, 0.3, "B.Cu", net_id[f"COL{c}"], f"COL{c}"))
-        render_traces.append({"x1": 10, "y1": ys, "x2": 70, "y2": ys, "w": 0.3, "side": "bottom"})
-        gerber_bcu.append(gerber_draw_line(10, ys, 70, ys, 10))
+        ys = col_bus_y[c]
+        pcb.append(segment(12, ys, 55, ys, 0.3, "B.Cu", net_id[f"COL{c}"], f"COL{c}"))
+        render_traces.append({"x1": 12, "y1": ys, "x2": 55, "y2": ys, "w": 0.35, "side": "bottom"})
+        gerber_bcu.append(gerber_draw_line(12, ys, 55, ys, 10))
     for r in range(3):
-        xs = 12.0 + r * 2.0
-        pcb.append(segment(xs, 70, xs, 120, 0.3, "F.Cu", net_id[f"ROW{r}"], f"ROW{r}"))
-        render_traces.append({"x1": xs, "y1": 70, "x2": xs, "y2": 120, "w": 0.3, "side": "top"})
-        gerber_fcu.append(gerber_draw_line(xs, 70, xs, 120, 10))
+        xs = row_bus_x[r]
+        pcb.append(segment(xs, 15, xs, 80, 0.3, "F.Cu", net_id[f"ROW{r}"], f"ROW{r}"))
+        render_traces.append({"x1": xs, "y1": 15, "x2": xs, "y2": 80, "w": 0.35, "side": "top"})
+        gerber_fcu.append(gerber_draw_line(xs, 15, xs, 80, 10))
 
-    mcu_x, mcu_y = 58.0, 28.0
+    mcu_x, mcu_y = 60.0, 95.0
     mcu_map = [
-        ("1", -5.0, -4.0, "3V3"),
-        ("2", -5.0, -2.0, "GND"),
-        ("3", -5.0, 0.0, "USB_D+"),
-        ("4", -5.0, 2.0, "USB_D-"),
-        ("5", -5.0, 4.0, "I2C_SDA"),
-        ("6", 5.0, -4.0, "I2C_SCL"),
-        ("7", 5.0, -2.0, "UART_TX"),
-        ("8", 5.0, 0.0, "UART_RX"),
-        ("9", 5.0, 2.0, "TFT_CS"),
-        ("10", 5.0, 4.0, "TFT_DC"),
-        ("11", -2.5, 5.5, "TFT_RST"),
+        ("1", -4.5, -4.0, "3V3"),
+        ("2", -4.5, -2.0, "GND"),
+        ("3", -4.5, 0.0, "USB_D+"),
+        ("4", -4.5, 2.0, "USB_D-"),
+        ("5", -4.5, 4.0, "I2C_SDA"),
+        ("6", 4.5, -4.0, "I2C_SCL"),
+        ("7", 4.5, -2.0, "UART_TX"),
+        ("8", 4.5, 0.0, "UART_RX"),
+        ("9", 4.5, 2.0, "TFT_CS"),
+        ("10", 4.5, 4.0, "TFT_DC"),
+        ("11", -2.0, 5.5, "TFT_RST"),
         ("12", 0.0, 5.5, "TFT_SCK"),
-        ("13", 2.5, 5.5, "TFT_MOSI"),
-        ("14", -2.5, -5.5, "TFT_BL"),
+        ("13", 2.0, 5.5, "TFT_MOSI"),
+        ("14", -2.0, -5.5, "TFT_BL"),
         ("15", 0.0, -5.5, "OLED_SDA"),
-        ("16", 2.5, -5.5, "OLED_SCL"),
-        ("17", -3.5, 5.5, "ROW0"),
-        ("18", 3.5, 5.5, "COL0"),
-        ("19", -3.5, -5.5, "RESET"),
-        ("20", 3.5, -5.5, "SWD_DIO"),
+        ("16", 2.0, -5.5, "OLED_SCL"),
+        ("17", -3.0, 5.5, "ROW0"),
+        ("18", 3.0, 5.5, "ROW1"),
+        ("19", -3.0, -5.5, "ROW2"),
+        ("20", 3.0, -5.5, "COL0"),
+        ("21", -1.0, 5.5, "COL1"),
+        ("22", 1.0, -5.5, "RESET"),
     ]
-    mcu_pads = pad_list(net_id, mcu_map, sx=0.9, sy=0.9)
-    for p in mcu_pads:
-        render_pads.append({"x": mcu_x + p["x"], "y": mcu_y + p["y"], "sx": 0.6, "sy": 0.6, "side": "top"})
-        gerber_fcu.append(gerber_flash(mcu_x + p["x"], mcu_y + p["y"], 14))
-        gerber_fmask.append(gerber_flash(mcu_x + p["x"], mcu_y + p["y"], 14))
+    mcu_pads = []
+    for num, px, py, nname in mcu_map:
+        mcu_pads.append(
+            {
+                "num": num,
+                "x": px,
+                "y": py,
+                "sx": 0.9,
+                "sy": 0.55,
+                "net_id": net_id[nname],
+                "net_name": nname,
+            }
+        )
+        render_pads.append({"x": mcu_x + px, "y": mcu_y + py, "sx": 0.45, "sy": 0.28, "side": "top"})
+        gerber_fcu.append(gerber_flash(mcu_x + px, mcu_y + py, 14))
+        gerber_fmask.append(gerber_flash(mcu_x + px, mcu_y + py, 14))
     pcb.append(
         generic_smd_ic(
             "U1",
             "RP2040",
-            "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm",
+            "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm",
             mcu_x,
             mcu_y,
             mcu_pads,
-            silk_w=12,
-            silk_h=12,
-        )
-    )
-    silk_texts.append({"x": mcu_x - 6, "y": mcu_y - 8, "t": "U1 RP2040", "side": "top"})
-    render_pads.append({"x": mcu_x, "y": mcu_y, "sx": 10, "sy": 10, "shape": "rect", "side": "top"})
-
-    flash_x, flash_y = 58.0, 48.0
-    flash_map = [
-        ("1", -2.5, -1.5, "TFT_CS"),
-        ("2", -0.8, -1.5, "TFT_MOSI"),
-        ("3", 0.8, -1.5, "3V3"),
-        ("4", 2.5, -1.5, "GND"),
-        ("5", -2.5, 1.5, "TFT_MOSI"),
-        ("6", -0.8, 1.5, "TFT_SCK"),
-        ("7", 0.8, 1.5, "3V3"),
-        ("8", 2.5, 1.5, "3V3"),
-    ]
-    flash_pads = pad_list(net_id, flash_map, sx=0.8, sy=1.0)
-    for p in flash_pads:
-        render_pads.append({"x": flash_x + p["x"], "y": flash_y + p["y"], "sx": 0.5, "sy": 0.6, "side": "top"})
-        gerber_fcu.append(gerber_flash(flash_x + p["x"], flash_y + p["y"], 14))
-    pcb.append(
-        generic_smd_ic(
-            "U2",
-            "W25Q16JV",
-            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-            flash_x,
-            flash_y,
-            flash_pads,
-            silk_w=6,
-            silk_h=5,
-        )
-    )
-
-    usb_x, usb_y = 40.0, 8.0
-    usb_map = [
-        ("A1", -4.0, 2.0, "GND"),
-        ("A4", -1.5, 2.0, "5V"),
-        ("A6", 1.5, 2.0, "USB_D+"),
-        ("A7", 3.0, 2.0, "USB_D-"),
-        ("B1", -4.0, -2.0, "GND"),
-        ("B4", -1.5, -2.0, "5V"),
-        ("B6", 1.5, -2.0, "USB_D+"),
-        ("B7", 3.0, -2.0, "USB_D-"),
-    ]
-    usb_pads = pad_list(net_id, usb_map, sx=0.8, sy=1.2)
-    for p in usb_pads:
-        render_pads.append({"x": usb_x + p["x"], "y": usb_y + p["y"], "sx": 0.5, "sy": 0.7, "side": "top"})
-        gerber_fcu.append(gerber_flash(usb_x + p["x"], usb_y + p["y"], 14))
-    pcb.append(
-        generic_smd_ic(
-            "J2",
-            "USB_C_16P",
-            "Connector_USB:USB_C_Receptacle_USB2.0",
-            usb_x,
-            usb_y,
-            usb_pads,
-            silk_w=9,
+            silk_w=8,
             silk_h=8,
         )
     )
-    render_pads.append({"x": usb_x, "y": usb_y, "sx": 9, "sy": 8, "shape": "rect", "side": "top"})
+    silk_texts.append({"x": mcu_x - 4, "y": mcu_y - 7, "t": "U1 RP2040", "side": "top"})
 
-    pogo_x, pogo_y = 8.0, 55.0
+    reg_x, reg_y = 40.0, 95.0
+    reg_pads = [
+        {"num": "1", "x": -2.0, "y": 0.0, "sx": 1.0, "sy": 1.5, "net_id": net_id["GND"], "net_name": "GND"},
+        {"num": "2", "x": 0.0, "y": 0.0, "sx": 1.0, "sy": 1.5, "net_id": net_id["3V3"], "net_name": "3V3"},
+        {"num": "3", "x": 2.0, "y": 0.0, "sx": 1.0, "sy": 1.5, "net_id": net_id["5V"], "net_name": "5V"},
+    ]
+    for p in reg_pads:
+        render_pads.append({"x": reg_x + p["x"], "y": reg_y + p["y"], "sx": 0.5, "sy": 0.75, "side": "top"})
+        gerber_fcu.append(gerber_flash(reg_x + p["x"], reg_y + p["y"], 14))
+    pcb.append(
+        generic_smd_ic(
+            "U2",
+            "AMS1117-3.3",
+            "Package_TO_SOT_SMD:SOT-223-3_TabPin2",
+            reg_x,
+            reg_y,
+            reg_pads,
+            silk_w=7,
+            silk_h=6,
+        )
+    )
+
+    pogo_x, pogo_y = 6.0, 95.0
     pogo_map = [
         ("1", 0.0, -7.5, "5V"),
         ("2", 0.0, -4.5, "GND"),
@@ -398,11 +435,34 @@ def generate():
         ("5", 0.0, 4.5, "UART_TX"),
         ("6", 0.0, 7.5, "UART_RX"),
     ]
-    pogo_pads = pad_list(net_id, pogo_map, sx=1.6, sy=1.6)
-    for p in pogo_pads:
-        render_pads.append({"x": pogo_x + p["x"], "y": pogo_y + p["y"], "sx": 1.2, "sy": 1.2, "shape": "circle", "side": "both"})
-        gerber_fcu.append(gerber_flash(pogo_x + p["x"], pogo_y + p["y"], 12))
-        gerber_bcu.append(gerber_flash(pogo_x + p["x"], pogo_y + p["y"], 12))
+    pogo_pads = []
+    for num, px, py, nname in pogo_map:
+        pogo_pads.append(
+            {
+                "num": num,
+                "x": px,
+                "y": py,
+                "sx": 2.0,
+                "sy": 2.0,
+                "net_id": net_id[nname],
+                "net_name": nname,
+                "shape": "circle",
+            }
+        )
+        render_pads.append(
+            {
+                "x": pogo_x + px,
+                "y": pogo_y + py,
+                "sx": 1.2,
+                "sy": 1.2,
+                "shape": "circle",
+                "side": "both",
+                "hole": 0.8,
+            }
+        )
+        holes.append((pogo_x + px, pogo_y + py, 2))
+        gerber_fcu.append(gerber_flash(pogo_x + px, pogo_y + py, 12))
+        gerber_bcu.append(gerber_flash(pogo_x + px, pogo_y + py, 12))
     pcb.append(
         generic_smd_ic(
             "J1",
@@ -415,134 +475,198 @@ def generate():
             silk_h=18,
         )
     )
-    silk_texts.append({"x": pogo_x + 4, "y": pogo_y - 12, "t": "HOST", "side": "top"})
-    render_pads.append({"x": pogo_x, "y": pogo_y, "sx": 6, "sy": 16, "shape": "rect", "side": "both"})
+    silk_texts.append({"x": pogo_x + 3, "y": pogo_y - 12, "t": "TO MAIN", "side": "top"})
 
-    disp_x, disp_y = 36.0, 38.0
-    disp_map = [
-        ("1", -10.0, 12.0, "3V3"),
-        ("2", -7.0, 12.0, "GND"),
-        ("3", -4.0, 12.0, "TFT_SCK"),
-        ("4", -1.0, 12.0, "TFT_MOSI"),
-        ("5", 2.0, 12.0, "TFT_RST"),
-        ("6", 5.0, 12.0, "TFT_DC"),
-        ("7", 8.0, 12.0, "TFT_CS"),
-        ("8", 11.0, 12.0, "TFT_BL"),
+    tft_x, tft_y = 40.0, 78.0
+    tft_map = [
+        ("1", -8.0, 0.0, "3V3"),
+        ("2", -6.0, 0.0, "GND"),
+        ("3", -4.0, 0.0, "TFT_SCK"),
+        ("4", -2.0, 0.0, "TFT_MOSI"),
+        ("5", 0.0, 0.0, "TFT_CS"),
+        ("6", 2.0, 0.0, "TFT_DC"),
+        ("7", 4.0, 0.0, "TFT_RST"),
+        ("8", 6.0, 0.0, "TFT_BL"),
     ]
-    disp_pads = pad_list(net_id, disp_map, sx=1.2, sy=1.5)
-    for p in disp_pads:
-        render_pads.append({"x": disp_x + p["x"], "y": disp_y + p["y"], "sx": 0.8, "sy": 0.9, "side": "top"})
-        gerber_fcu.append(gerber_flash(disp_x + p["x"], disp_y + p["y"], 14))
+    tft_pads = []
+    for num, px, py, nname in tft_map:
+        tft_pads.append(
+            {
+                "num": num,
+                "x": px,
+                "y": py,
+                "sx": 1.0,
+                "sy": 1.6,
+                "net_id": net_id[nname],
+                "net_name": nname,
+            }
+        )
+        render_pads.append({"x": tft_x + px, "y": tft_y + py, "sx": 0.5, "sy": 0.8, "side": "top"})
+        gerber_fcu.append(gerber_flash(tft_x + px, tft_y + py, 14))
     pcb.append(
         generic_smd_ic(
-            "DISP1",
+            "TFT1",
             "ST7789_2p4_IPS",
-            "Display:TFT_2p4_ST7789",
-            disp_x,
-            disp_y,
-            disp_pads,
-            silk_w=40,
-            silk_h=30,
+            "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical",
+            tft_x,
+            tft_y,
+            tft_pads,
+            silk_w=42,
+            silk_h=10,
         )
     )
-    silk_texts.append({"x": disp_x - 12, "y": disp_y - 18, "t": "2.4in ST7789", "side": "top"})
-    render_pads.append({"x": disp_x, "y": disp_y, "sx": 36, "sy": 28, "shape": "rect", "side": "top"})
+    silk_texts.append({"x": tft_x - 14, "y": tft_y - 8, "t": "2.4in ST7789", "side": "top"})
+    render_pads.append({"x": tft_x, "y": tft_y - 18, "sx": 20, "sy": 14, "shape": "rect", "side": "top", "mask": False})
 
-    oled_x, oled_y = 36.0, 62.0
+    oled_x, oled_y = 40.0, 118.0
     oled_map = [
-        ("1", -6.0, 5.0, "3V3"),
-        ("2", -2.0, 5.0, "GND"),
-        ("3", 2.0, 5.0, "OLED_SCL"),
-        ("4", 6.0, 5.0, "OLED_SDA"),
+        ("1", -3.0, 0.0, "GND"),
+        ("2", -1.0, 0.0, "3V3"),
+        ("3", 1.0, 0.0, "OLED_SCL"),
+        ("4", 3.0, 0.0, "OLED_SDA"),
     ]
-    oled_pads = pad_list(net_id, oled_map, sx=1.2, sy=1.5)
-    for p in oled_pads:
-        render_pads.append({"x": oled_x + p["x"], "y": oled_y + p["y"], "sx": 0.8, "sy": 0.9, "side": "top"})
-        gerber_fcu.append(gerber_flash(oled_x + p["x"], oled_y + p["y"], 14))
+    oled_pads = []
+    for num, px, py, nname in oled_map:
+        oled_pads.append(
+            {
+                "num": num,
+                "x": px,
+                "y": py,
+                "sx": 1.2,
+                "sy": 1.6,
+                "net_id": net_id[nname],
+                "net_name": nname,
+            }
+        )
+        render_pads.append({"x": oled_x + px, "y": oled_y + py, "sx": 0.6, "sy": 0.8, "side": "top"})
+        gerber_fcu.append(gerber_flash(oled_x + px, oled_y + py, 14))
     pcb.append(
         generic_smd_ic(
             "OLED1",
             "SSD1306_0p96",
-            "Display:OLED_0p96_SSD1306",
+            "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical",
             oled_x,
             oled_y,
             oled_pads,
-            silk_w=28,
-            silk_h=14,
+            silk_w=24,
+            silk_h=10,
         )
     )
-    silk_texts.append({"x": oled_x - 8, "y": oled_y - 10, "t": "OLED", "side": "top"})
-    render_pads.append({"x": oled_x, "y": oled_y, "sx": 28, "sy": 12, "shape": "rect", "side": "top"})
+    silk_texts.append({"x": oled_x - 10, "y": oled_y - 7, "t": "0.96 OLED", "side": "top"})
+    render_pads.append({"x": oled_x, "y": oled_y - 5, "sx": 12, "sy": 6, "shape": "rect", "side": "top", "mask": False})
 
-    power_routes = [
-        ([(usb_x - 1.5, usb_y + 2.0), (mcu_x - 5.0, usb_y + 2.0), (mcu_x - 5.0, mcu_y - 4.0)], "5V", "F.Cu", 0.45),
-        ([(usb_x + 1.5, usb_y + 2.0), (mcu_x - 5.0, usb_y + 4.0), (mcu_x - 5.0, mcu_y + 0.0)], "USB_D+", "F.Cu", 0.25),
-        ([(usb_x + 3.0, usb_y + 2.0), (mcu_x - 7.0, usb_y + 6.0), (mcu_x - 5.0, mcu_y + 2.0)], "USB_D-", "F.Cu", 0.25),
-        ([(mcu_x + 5.0, mcu_y - 2.0), (pogo_x + 10.0, mcu_y - 2.0), (pogo_x, pogo_y + 4.5)], "UART_TX", "B.Cu", 0.25),
-        ([(mcu_x + 5.0, mcu_y + 0.0), (pogo_x + 12.0, mcu_y + 0.0), (pogo_x, pogo_y + 7.5)], "UART_RX", "B.Cu", 0.25),
-        ([(mcu_x - 5.0, mcu_y + 4.0), (pogo_x + 14.0, mcu_y + 4.0), (pogo_x, pogo_y - 1.5)], "I2C_SDA", "B.Cu", 0.25),
-        ([(mcu_x + 5.0, mcu_y - 4.0), (pogo_x + 16.0, mcu_y - 4.0), (pogo_x, pogo_y + 1.5)], "I2C_SCL", "B.Cu", 0.25),
-        ([(mcu_x + 0.0, mcu_y + 5.5), (disp_x - 4.0, mcu_y + 5.5), (disp_x - 4.0, disp_y + 12.0)], "TFT_SCK", "F.Cu", 0.25),
-        ([(mcu_x + 2.5, mcu_y + 5.5), (disp_x - 1.0, disp_y + 12.0)], "TFT_MOSI", "F.Cu", 0.25),
-        ([(mcu_x + 5.0, mcu_y + 4.0), (disp_x + 5.0, disp_y + 12.0)], "TFT_DC", "F.Cu", 0.25),
-        ([(mcu_x + 5.0, mcu_y + 2.0), (disp_x + 8.0, disp_y + 12.0)], "TFT_CS", "F.Cu", 0.25),
-        ([(mcu_x + 0.0, mcu_y - 5.5), (oled_x + 6.0, oled_y + 5.0)], "OLED_SDA", "F.Cu", 0.25),
-        ([(mcu_x + 2.5, mcu_y - 5.5), (oled_x + 2.0, oled_y + 5.0)], "OLED_SCL", "F.Cu", 0.25),
-        ([(pogo_x, pogo_y - 7.5), (20.0, pogo_y - 7.5), (20.0, 20.0), (mcu_x - 8.0, 20.0)], "5V", "F.Cu", 0.45),
-        ([(pogo_x, pogo_y - 4.5), (16.0, pogo_y - 4.5), (16.0, 110.0)], "GND", "B.Cu", 0.5),
+    flash_x, flash_y = 22.0, 95.0
+    flash_pads = [
+        {"num": "1", "x": -1.5, "y": -2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["3V3"], "net_name": "3V3"},
+        {"num": "2", "x": -0.5, "y": -2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["GND"], "net_name": "GND"},
+        {"num": "3", "x": 0.5, "y": -2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["SWDCLK"], "net_name": "SWDCLK"},
+        {"num": "4", "x": 1.5, "y": -2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["SWDIO"], "net_name": "SWDIO"},
+        {"num": "5", "x": -1.5, "y": 2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["GND"], "net_name": "GND"},
+        {"num": "6", "x": -0.5, "y": 2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["3V3"], "net_name": "3V3"},
+        {"num": "7", "x": 0.5, "y": 2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["RESET"], "net_name": "RESET"},
+        {"num": "8", "x": 1.5, "y": 2.0, "sx": 0.6, "sy": 1.0, "net_id": net_id["GND"], "net_name": "GND"},
     ]
-    for pts, nname, layer, width in power_routes:
+    for p in flash_pads:
+        render_pads.append({"x": flash_x + p["x"], "y": flash_y + p["y"], "sx": 0.3, "sy": 0.5, "side": "top"})
+        gerber_fcu.append(gerber_flash(flash_x + p["x"], flash_y + p["y"], 14))
+    pcb.append(
+        generic_smd_ic(
+            "U3",
+            "W25Q16JV",
+            "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
+            flash_x,
+            flash_y,
+            flash_pads,
+            silk_w=5,
+            silk_h=4,
+        )
+    )
+
+    routes = [
+        ([(pogo_x, pogo_y - 7.5), (reg_x + 2.0, pogo_y - 7.5), (reg_x + 2.0, reg_y)], "5V", 0.5, "F.Cu"),
+        ([(reg_x, reg_y), (mcu_x - 4.5, reg_y), (mcu_x - 4.5, mcu_y - 4.0)], "3V3", 0.5, "F.Cu"),
+        ([(pogo_x, pogo_y - 4.5), (15.0, pogo_y - 4.5), (15.0, 125.0), (70.0, 125.0)], "GND", 0.5, "B.Cu"),
+        ([(pogo_x, pogo_y - 1.5), (mcu_x - 10.0, pogo_y - 1.5), (mcu_x - 10.0, mcu_y + 4.0), (mcu_x - 4.5, mcu_y + 4.0)], "I2C_SDA", 0.25, "F.Cu"),
+        ([(pogo_x, pogo_y + 1.5), (mcu_x - 12.0, pogo_y + 1.5), (mcu_x - 12.0, mcu_y - 4.0), (mcu_x + 4.5, mcu_y - 4.0)], "I2C_SCL", 0.25, "F.Cu"),
+        ([(pogo_x, pogo_y + 4.5), (mcu_x - 8.0, pogo_y + 4.5), (mcu_x - 8.0, mcu_y - 2.0), (mcu_x + 4.5, mcu_y - 2.0)], "UART_TX", 0.25, "F.Cu"),
+        ([(pogo_x, pogo_y + 7.5), (mcu_x - 6.0, pogo_y + 7.5), (mcu_x - 6.0, mcu_y + 0.0), (mcu_x + 4.5, mcu_y + 0.0)], "UART_RX", 0.25, "F.Cu"),
+        ([(mcu_x + 4.5, mcu_y + 2.0), (tft_x + 0.0, mcu_y + 2.0), (tft_x + 0.0, tft_y)], "TFT_CS", 0.25, "F.Cu"),
+        ([(mcu_x + 4.5, mcu_y + 4.0), (tft_x + 2.0, mcu_y + 4.0), (tft_x + 2.0, tft_y)], "TFT_DC", 0.25, "F.Cu"),
+        ([(mcu_x - 2.0, mcu_y + 5.5), (tft_x + 4.0, mcu_y + 5.5), (tft_x + 4.0, tft_y)], "TFT_RST", 0.25, "F.Cu"),
+        ([(mcu_x + 0.0, mcu_y + 5.5), (tft_x - 4.0, mcu_y + 5.5), (tft_x - 4.0, tft_y)], "TFT_SCK", 0.25, "F.Cu"),
+        ([(mcu_x + 2.0, mcu_y + 5.5), (tft_x - 2.0, mcu_y + 5.5), (tft_x - 2.0, tft_y)], "TFT_MOSI", 0.25, "F.Cu"),
+        ([(mcu_x - 2.0, mcu_y - 5.5), (tft_x + 6.0, mcu_y - 5.5), (tft_x + 6.0, tft_y)], "TFT_BL", 0.25, "F.Cu"),
+        ([(mcu_x + 0.0, mcu_y - 5.5), (oled_x + 3.0, mcu_y - 5.5), (oled_x + 3.0, oled_y)], "OLED_SDA", 0.25, "F.Cu"),
+        ([(mcu_x + 2.0, mcu_y - 5.5), (oled_x + 1.0, mcu_y - 5.5), (oled_x + 1.0, oled_y)], "OLED_SCL", 0.25, "F.Cu"),
+        ([(mcu_x - 3.0, mcu_y + 5.5), (row_bus_x[0], mcu_y + 5.5), (row_bus_x[0], 80)], "ROW0", 0.25, "F.Cu"),
+        ([(mcu_x + 3.0, mcu_y + 5.5), (row_bus_x[1], mcu_y + 5.5), (row_bus_x[1], 80)], "ROW1", 0.25, "F.Cu"),
+        ([(mcu_x - 3.0, mcu_y - 5.5), (row_bus_x[2], mcu_y - 5.5), (row_bus_x[2], 80)], "ROW2", 0.25, "F.Cu"),
+        ([(mcu_x + 3.0, mcu_y - 5.5), (55.0, mcu_y - 5.5), (55.0, col_bus_y[0])], "COL0", 0.25, "B.Cu"),
+        ([(mcu_x - 1.0, mcu_y + 5.5), (50.0, mcu_y + 5.5), (50.0, col_bus_y[1])], "COL1", 0.25, "B.Cu"),
+        ([(mcu_x - 4.5, mcu_y - 2.0), (70.0, mcu_y - 2.0), (70.0, 125.0)], "GND", 0.5, "B.Cu"),
+        ([(tft_x - 8.0, tft_y), (tft_x - 8.0, reg_y), (reg_x, reg_y)], "3V3", 0.4, "F.Cu"),
+        ([(oled_x - 1.0, oled_y), (oled_x - 1.0, reg_y + 3.0), (reg_x, reg_y + 3.0), (reg_x, reg_y)], "3V3", 0.35, "F.Cu"),
+    ]
+    for pts, nname, width, layer in routes:
+        pcb.append(route_manhattan(pts, width, layer, net_id[nname], nname))
+        side = "top" if layer == "F.Cu" else "bottom"
         for i in range(len(pts) - 1):
             x1, y1 = pts[i]
             x2, y2 = pts[i + 1]
-            if abs(x1 - x2) < 1e-6 or abs(y1 - y2) < 1e-6:
-                pcb.append(segment(x1, y1, x2, y2, width, layer, net_id[nname], nname))
-                render_traces.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": width, "side": "top" if layer == "F.Cu" else "bottom"})
-                (gerber_fcu if layer == "F.Cu" else gerber_bcu).append(gerber_draw_line(x1, y1, x2, y2, 11 if width >= 0.4 else 10))
+            if abs(x1 - x2) > 1e-6 and abs(y1 - y2) > 1e-6:
+                render_traces.append({"x1": x1, "y1": y1, "x2": x2, "y2": y1, "w": width, "side": side})
+                render_traces.append({"x1": x2, "y1": y1, "x2": x2, "y2": y2, "w": width, "side": side})
+                g = gerber_fcu if layer == "F.Cu" else gerber_bcu
+                ap = 11 if width >= 0.4 else 10
+                g.append(gerber_draw_line(x1, y1, x2, y1, ap))
+                g.append(gerber_draw_line(x2, y1, x2, y2, ap))
             else:
-                pcb.append(segment(x1, y1, x2, y1, width, layer, net_id[nname], nname))
-                pcb.append(segment(x2, y1, x2, y2, width, layer, net_id[nname], nname))
-                render_traces.append({"x1": x1, "y1": y1, "x2": x2, "y2": y1, "w": width, "side": "top" if layer == "F.Cu" else "bottom"})
-                render_traces.append({"x1": x2, "y1": y1, "x2": x2, "y2": y2, "w": width, "side": "top" if layer == "F.Cu" else "bottom"})
-                (gerber_fcu if layer == "F.Cu" else gerber_bcu).append(gerber_draw_line(x1, y1, x2, y1, 11 if width >= 0.4 else 10))
-                (gerber_fcu if layer == "F.Cu" else gerber_bcu).append(gerber_draw_line(x2, y1, x2, y2, 11 if width >= 0.4 else 10))
+                render_traces.append({"x1": x1, "y1": y1, "x2": x2, "y2": y2, "w": width, "side": side})
+                g = gerber_fcu if layer == "F.Cu" else gerber_bcu
+                g.append(gerber_draw_line(x1, y1, x2, y2, 11 if width >= 0.4 else 10))
         if layer == "B.Cu":
-            vx, vy = pts[-1]
-            pcb.append(via(vx, vy, net_id[nname]))
-            holes.append((vx, vy, 1))
+            pcb.append(via(pts[0][0], pts[0][1], net_id[nname]))
+            holes.append((pts[0][0], pts[0][1], 1))
 
     for gx in range(12, int(BOARD_W), 14):
         for gy in range(12, int(BOARD_H), 14):
-            pcb.append(via(float(gx), float(gy), net_id["GND"], size=0.6, drill=0.3))
+            pcb.append(via(float(gx), float(gy), net_id["GND"]))
             holes.append((float(gx), float(gy), 1))
             render_pads.append({"x": float(gx), "y": float(gy), "sx": 0.4, "sy": 0.4, "shape": "circle", "side": "both", "hole": 0.3})
 
     pcb.append(
-        f'\t(gr_text "theodorismmmm\\nSidebar RP2040\\nST7789 + SSD1306"\n'
-        f'\t\t(at 8 120 0)\n'
+        f'\t(gr_text "theodorismmmm\\nSidebar Macropad\\nRP2040 + ST7789 + SSD1306"\n'
+        f'\t\t(at 12 62 0)\n'
         f'\t\t(layer "F.SilkS")\n'
         f'\t\t(uuid "{uid()}")\n'
         f'\t\t(effects (font (size 1.2 1.2) (thickness 0.18)) (justify left bottom))\n'
+        f'\t)\n'
+    )
+    pcb.append(
+        f'\t(gr_text "POGO MATCH MAIN KB"\n'
+        f'\t\t(at 12 110 0)\n'
+        f'\t\t(layer "B.SilkS")\n'
+        f'\t\t(uuid "{uid()}")\n'
+        f'\t\t(effects (font (size 1.0 1.0) (thickness 0.15)) (justify left bottom) (mirror))\n'
         f'\t)\n'
     )
     pcb.append(")\n")
     write_text(os.path.join(OUT_DIR, "sidebar.kicad_pcb"), "".join(pcb))
 
     bom = [
-        {"Reference": "SW1-SW6", "Quantity": 6, "Value": "Kailh MX Hotswap Socket", "Footprint": "Socket_Keyboard_CherryMX", "Manufacturer": "Kailh", "MPN": "PG1511-02", "Approx_USD": "0.35", "Description": "MX hotswap socket"},
-        {"Reference": "D1-D6", "Quantity": 6, "Value": "1N4148W", "Footprint": "D_SOD-123", "Manufacturer": "Diodes Inc", "MPN": "1N4148W-7-F", "Approx_USD": "0.03", "Description": "Matrix diode"},
-        {"Reference": "U1", "Quantity": 1, "Value": "RP2040", "Footprint": "QFN-56", "Manufacturer": "Raspberry Pi", "MPN": "RP2040", "Approx_USD": "1.00", "Description": "Sidebar MCU"},
-        {"Reference": "U2", "Quantity": 1, "Value": "W25Q16JV", "Footprint": "SOIC-8", "Manufacturer": "Winbond", "MPN": "W25Q16JVSSIQ", "Approx_USD": "0.35", "Description": "16Mbit flash"},
-        {"Reference": "Y1", "Quantity": 1, "Value": "12MHz", "Footprint": "Crystal_SMD_3225", "Manufacturer": "Epson", "MPN": "Q22FA1280003400", "Approx_USD": "0.40", "Description": "MCU crystal"},
-        {"Reference": "J1", "Quantity": 1, "Value": "Pogo 6P Magnetic", "Footprint": "Pogo_6Pin_2.54mm", "Manufacturer": "CUI Devices", "MPN": "PPTC061LFBN-RC", "Approx_USD": "1.20", "Description": "Host interconnect"},
-        {"Reference": "J2", "Quantity": 1, "Value": "USB-C 16P", "Footprint": "USB_C_Receptacle_USB2.0", "Manufacturer": "GCT", "MPN": "USB4105-GF-A", "Approx_USD": "0.90", "Description": "Flash / power USB-C"},
-        {"Reference": "DISP1", "Quantity": 1, "Value": "ST7789 2.4in IPS", "Footprint": "Display_2p4", "Manufacturer": "Generic", "MPN": "ST7789-2.4-IPS", "Approx_USD": "7.50", "Description": "Color TFT for images and stats"},
-        {"Reference": "OLED1", "Quantity": 1, "Value": "SSD1306 0.96in", "Footprint": "OLED_0p96", "Manufacturer": "Generic", "MPN": "SSD1306-0.96-I2C", "Approx_USD": "2.20", "Description": "Status OLED"},
-        {"Reference": "C1-C12", "Quantity": 12, "Value": "100nF 50V", "Footprint": "C_0603", "Manufacturer": "Murata", "MPN": "GRM188R71H104KA93D", "Approx_USD": "0.05", "Description": "Decoupling"},
-        {"Reference": "C13-C14", "Quantity": 2, "Value": "10uF 16V", "Footprint": "C_0805", "Manufacturer": "Samsung", "MPN": "CL21A106KOQNNNE", "Approx_USD": "0.08", "Description": "Bulk caps"},
-        {"Reference": "R1-R8", "Quantity": 8, "Value": "10k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0710KL", "Approx_USD": "0.02", "Description": "Pull-ups"},
-        {"Reference": "R9-R10", "Quantity": 2, "Value": "5.1k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-075K1L", "Approx_USD": "0.02", "Description": "USB-C CC"},
-        {"Reference": "L1", "Quantity": 1, "Value": "Ferrite 600R", "Footprint": "L_0603", "Manufacturer": "Wurth", "MPN": "74279262", "Approx_USD": "0.15", "Description": "USB ferrite"},
+        {"Reference": "SW1-SW6", "Quantity": 6, "Value": "Kailh MX Hotswap Socket", "Footprint": "Socket_Keyboard_CherryMX", "Manufacturer": "Kailh", "MPN": "PG1511-02", "Approx_USD": "0.35", "Description": "MX hotswap socket same as main board"},
+        {"Reference": "D1-D6", "Quantity": 6, "Value": "1N4148W", "Footprint": "D_SOD-123", "Manufacturer": "Diodes Inc", "MPN": "1N4148W-7-F", "Approx_USD": "0.03", "Description": "Matrix scan diode"},
+        {"Reference": "U1", "Quantity": 1, "Value": "RP2040", "Footprint": "QFN-56-7x7", "Manufacturer": "Raspberry Pi", "MPN": "RP2040", "Approx_USD": "0.80", "Description": "MCU PlatformIO friendly"},
+        {"Reference": "U2", "Quantity": 1, "Value": "AMS1117-3.3", "Footprint": "SOT-223", "Manufacturer": "Advanced Monolithic", "MPN": "AMS1117-3.3", "Approx_USD": "0.20", "Description": "5V to 3.3V regulator"},
+        {"Reference": "U3", "Quantity": 1, "Value": "W25Q16JV", "Footprint": "SOIC-8", "Manufacturer": "Winbond", "MPN": "W25Q16JVSSIQ", "Approx_USD": "0.35", "Description": "16Mbit flash for RP2040"},
+        {"Reference": "X1", "Quantity": 1, "Value": "12MHz crystal", "Footprint": "Crystal_SMD_3225", "Manufacturer": "Abracon", "MPN": "ABM8-12.000MHZ-B2-T", "Approx_USD": "0.40", "Description": "RP2040 system crystal"},
+        {"Reference": "J1", "Quantity": 1, "Value": "Pogo 6P Magnetic", "Footprint": "Pogo_6Pin_2.54mm", "Manufacturer": "CUI Devices", "MPN": "PPTC061LFBN-RC", "Approx_USD": "1.20", "Description": "Matching interconnect to main keyboard"},
+        {"Reference": "TFT1", "Quantity": 1, "Value": "ST7789 2.4in IPS", "Footprint": "PinHeader_1x08", "Manufacturer": "Generic", "MPN": "ST7789-2.4-IPS", "Approx_USD": "7.50", "Description": "2.4 inch color IPS TFT"},
+        {"Reference": "OLED1", "Quantity": 1, "Value": "SSD1306 0.96in", "Footprint": "PinHeader_1x04", "Manufacturer": "Generic", "MPN": "SSD1306-0.96-I2C", "Approx_USD": "2.50", "Description": "0.96 inch OLED status display"},
+        {"Reference": "C1-C10", "Quantity": 10, "Value": "100nF 50V", "Footprint": "C_0603", "Manufacturer": "Murata", "MPN": "GRM188R71H104KA93D", "Approx_USD": "0.05", "Description": "Decoupling"},
+        {"Reference": "C11-C12", "Quantity": 2, "Value": "10uF 16V", "Footprint": "C_0805", "Manufacturer": "Samsung", "MPN": "CL21A106KOQNNNE", "Approx_USD": "0.08", "Description": "Regulator input/output"},
+        {"Reference": "R1-R4", "Quantity": 4, "Value": "10k 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0710KL", "Approx_USD": "0.02", "Description": "I2C pull-ups and reset"},
+        {"Reference": "R5-R6", "Quantity": 2, "Value": "27R 1%", "Footprint": "R_0603", "Manufacturer": "Yageo", "MPN": "RC0603FR-0727RL", "Approx_USD": "0.02", "Description": "USB series resistors"},
     ]
     write_bom(os.path.join(OUT_DIR, "bom.csv"), bom)
 
@@ -551,14 +675,14 @@ def generate():
     write_gerber(os.path.join(OUT_DIR, "gerbers", "sidebar-F_Mask.gbr"), "Soldermask,Top", "".join(gerber_fmask))
     write_gerber(os.path.join(OUT_DIR, "gerbers", "sidebar-B_Mask.gbr"), "Soldermask,Bot", "".join(gerber_bmask))
     write_gerber(os.path.join(OUT_DIR, "gerbers", "sidebar-F_SilkS.gbr"), "Legend,Top", "".join(gerber_fsilk))
-    write_gerber(os.path.join(OUT_DIR, "gerbers", "sidebar-B_SilkS.gbr"), "Legend,Bot", "".join(gerber_bsilk) + gerber_rect_outline(0, 0, BOARD_W, BOARD_H))
+    write_gerber(os.path.join(OUT_DIR, "gerbers", "sidebar-B_SilkS.gbr"), "Legend,Bot", "".join(gerber_bsilk))
     write_gerber(os.path.join(OUT_DIR, "gerbers", "sidebar-Edge_Cuts.gbr"), "Profile", "".join(gerber_edge))
     write_excellon(os.path.join(OUT_DIR, "gerbers", "sidebar-PTH.drl"), holes)
     write_excellon(os.path.join(OUT_DIR, "gerbers", "sidebar.drl"), holes)
 
     top_path = os.path.join(OUT_DIR, "renders", "sidebar-top.png")
     bot_path = os.path.join(OUT_DIR, "renders", "sidebar-bottom.png")
-    render_board(top_path, BOARD_W, BOARD_H, render_pads, render_traces, silk_texts, (0, 0, BOARD_W, BOARD_H), side="top", scale=8)
+    render_board(top_path, BOARD_W, BOARD_H, render_pads, render_traces, silk_texts, (0, 0, BOARD_W, BOARD_H), side="top", scale=10)
     render_board(
         bot_path,
         BOARD_W,
@@ -568,7 +692,7 @@ def generate():
         silk_texts + [{"x": 6, "y": 124, "t": "theodorismmmm bottom", "side": "bottom"}],
         (0, 0, BOARD_W, BOARD_H),
         side="bottom",
-        scale=8,
+        scale=10,
     )
     copy_file(top_path, os.path.join(DOCS_DIR, "pcb-sidebar-top.png"))
     copy_file(bot_path, os.path.join(DOCS_DIR, "pcb-sidebar-bottom.png"))

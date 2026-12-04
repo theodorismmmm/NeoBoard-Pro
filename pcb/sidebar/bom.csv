@@ -1,15 +1,14 @@
 Reference,Quantity,Value,Footprint,Manufacturer,MPN,Approx_USD,Description
-SW1-SW6,6,Kailh MX Hotswap Socket,Socket_Keyboard_CherryMX,Kailh,PG1511-02,0.35,MX hotswap socket
-D1-D6,6,1N4148W,D_SOD-123,Diodes Inc,1N4148W-7-F,0.03,Matrix diode
-U1,1,RP2040,QFN-56,Raspberry Pi,RP2040,1.00,Sidebar MCU
-U2,1,W25Q16JV,SOIC-8,Winbond,W25Q16JVSSIQ,0.35,16Mbit flash
-Y1,1,12MHz,Crystal_SMD_3225,Epson,Q22FA1280003400,0.40,MCU crystal
-J1,1,Pogo 6P Magnetic,Pogo_6Pin_2.54mm,CUI Devices,PPTC061LFBN-RC,1.20,Host interconnect
-J2,1,USB-C 16P,USB_C_Receptacle_USB2.0,GCT,USB4105-GF-A,0.90,Flash / power USB-C
-DISP1,1,ST7789 2.4in IPS,Display_2p4,Generic,ST7789-2.4-IPS,7.50,Color TFT for images and stats
-OLED1,1,SSD1306 0.96in,OLED_0p96,Generic,SSD1306-0.96-I2C,2.20,Status OLED
-C1-C12,12,100nF 50V,C_0603,Murata,GRM188R71H104KA93D,0.05,Decoupling
-C13-C14,2,10uF 16V,C_0805,Samsung,CL21A106KOQNNNE,0.08,Bulk caps
-R1-R8,8,10k 1%,R_0603,Yageo,RC0603FR-0710KL,0.02,Pull-ups
-R9-R10,2,5.1k 1%,R_0603,Yageo,RC0603FR-075K1L,0.02,USB-C CC
-L1,1,Ferrite 600R,L_0603,Wurth,74279262,0.15,USB ferrite
+SW1-SW6,6,Kailh MX Hotswap Socket,Socket_Keyboard_CherryMX,Kailh,PG1511-02,0.35,MX hotswap socket same as main board
+D1-D6,6,1N4148W,D_SOD-123,Diodes Inc,1N4148W-7-F,0.03,Matrix scan diode
+U1,1,RP2040,QFN-56-7x7,Raspberry Pi,RP2040,0.80,MCU PlatformIO friendly
+U2,1,AMS1117-3.3,SOT-223,Advanced Monolithic,AMS1117-3.3,0.20,5V to 3.3V regulator
+U3,1,W25Q16JV,SOIC-8,Winbond,W25Q16JVSSIQ,0.35,16Mbit flash for RP2040
+X1,1,12MHz crystal,Crystal_SMD_3225,Abracon,ABM8-12.000MHZ-B2-T,0.40,RP2040 system crystal
+J1,1,Pogo 6P Magnetic,Pogo_6Pin_2.54mm,CUI Devices,PPTC061LFBN-RC,1.20,Matching interconnect to main keyboard
+TFT1,1,ST7789 2.4in IPS,PinHeader_1x08,Generic,ST7789-2.4-IPS,7.50,2.4 inch color IPS TFT
+OLED1,1,SSD1306 0.96in,PinHeader_1x04,Generic,SSD1306-0.96-I2C,2.50,0.96 inch OLED status display
+C1-C10,10,100nF 50V,C_0603,Murata,GRM188R71H104KA93D,0.05,Decoupling
+C11-C12,2,10uF 16V,C_0805,Samsung,CL21A106KOQNNNE,0.08,Regulator input/output
+R1-R4,4,10k 1%,R_0603,Yageo,RC0603FR-0710KL,0.02,I2C pull-ups and reset
+R5-R6,2,27R 1%,R_0603,Yageo,RC0603FR-0727RL,0.02,USB series resistors
