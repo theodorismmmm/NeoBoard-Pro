@@ -1,2 +1,2 @@
 include <sidebar_lib.scad>
-sidebar_bottom();
+sb_bottom();

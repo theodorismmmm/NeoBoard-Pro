@@ -1,18 +1,17 @@
 {
   "author": "theodorismmmm",
-  "layout": "75%",
+  "layout": "ANSI 60% (61 keys)",
   "unit_mm": 19.05,
   "switch_hole_mm": 14.0,
   "plate_size_mm": [
-    310.0,
-    126.0
+    286.95,
+    96.45
   ],
   "thickness_mm": 1.5,
-  "material": "aluminum_or_FR4",
-  "features": [
-    "mx_cutouts",
-    "stabilizer_slots",
-    "encoder_hole",
-    "screen_window"
-  ]
+  "stabilizers": {
+    "2u_2.25u_2.75u_mm": 23.876,
+    "6.25u_mm": 100.0
+  },
+  "keys": 61,
+  "mount": "gasket strips + 6 flex tabs"
 }

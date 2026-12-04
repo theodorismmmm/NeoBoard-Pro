@@ -1,8 +1,8 @@
 file_format: "1"
 id: thekeyboard
-name: The Keyboard
+name: NeoBoard Pro 60
 type: shield
-url: https://github.com/theodorismmmm/the-keyboard
+url: https://github.com/theodorismmmm/NeoBoard-Pro
 requires:
   - pro_micro
 features:

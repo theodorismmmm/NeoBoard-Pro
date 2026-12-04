@@ -1,66 +1,29 @@
 include <../common/parameters.scad>
-include <../common/layout.scad>
 
-ORIGIN_X = (PLATE_W - 16 * U) / 2;
-ORIGIN_Y = (PLATE_H - 7.2 * U) / 2;
+PLATE_W = KB_WELL[2] - 0.6;
+PLATE_D = KB_WELL[3] - 0.6;
+PX0 = KB_WELL[0] + 0.3;
+PY0 = KB_WELL[1] + 0.3;
 
-module plate_outline() {
-    rounded_rect(PLATE_W, PLATE_H, 2.0, PLATE_THICK);
-}
-
-module encoder_cut() {
-    translate([ORIGIN_X + ENCODER_XY[0], ORIGIN_Y + ENCODER_XY[1], PLATE_THICK / 2])
-        cylinder(h=PLATE_THICK + 0.4, d=ENC_BUSHING_D + 0.6, center=true);
-}
-
-module screen_window() {
-    translate([
-        ORIGIN_X + SCREEN_XY[0] - SCREEN_WH[0] / 2,
-        ORIGIN_Y + SCREEN_XY[1] - SCREEN_WH[1] / 2,
-        -0.2
-    ])
-        rounded_rect(SCREEN_WH[0], SCREEN_WH[1], 1.0, PLATE_THICK + 0.4);
-}
-
-module plate_screws() {
-    for (p = [
-        [4, 4],
-        [PLATE_W - 4, 4],
-        [4, PLATE_H - 4],
-        [PLATE_W - 4, PLATE_H - 4],
-        [PLATE_W / 2, 4],
-        [PLATE_W / 2, PLATE_H - 4]
-    ])
-        translate([p[0], p[1], PLATE_THICK / 2])
-            cylinder(h=PLATE_THICK + 0.4, d=2.4, center=true);
-}
-
-module key_cutouts() {
-    for (k = LAYOUT_KEYS) {
-        x_u = k[0];
-        y_u = k[1];
-        w_u = k[2];
-        cx = ORIGIN_X + (x_u + w_u / 2) * U;
-        cy = ORIGIN_Y + (y_u + 0.5) * U;
-        translate([cx, cy, PLATE_THICK / 2])
-            mx_cutout();
-        if (w_u >= 6.0)
-            translate([cx, cy, PLATE_THICK / 2])
-                plate_stab_pair(STAB_6_25U);
-        else if (w_u >= 2.0)
-            translate([cx, cy, PLATE_THICK / 2])
-                plate_stab_pair(STAB_2U);
+module plate_2d() {
+    difference() {
+        translate([PLATE_W / 2, PLATE_D / 2]) rrect2d(PLATE_W, PLATE_D, 1.0);
+        for (k = LAYOUT_KEYS) {
+            translate([k[0] - PX0, k[1] - PY0]) {
+                square([SWITCH_HOLE, SWITCH_HOLE], center=true);
+                if (k[2] >= 2.0)
+                    for (x = (k[2] >= 6.0 ? [-STAB_6U25, STAB_6U25] : [-STAB_2U, STAB_2U]))
+                        translate([x, -0.5]) square([STAB_W, STAB_H], center=true);
+            }
+        }
+        for (x = [0.18, 0.5, 0.82])
+            for (y = [0, PLATE_D])
+                translate([PLATE_W * x, y]) square([12, 3], center=true);
     }
 }
 
 module switch_plate() {
-    difference() {
-        plate_outline();
-        key_cutouts();
-        encoder_cut();
-        screen_window();
-        plate_screws();
-    }
+    linear_extrude(PLATE_THICK) plate_2d();
 }
 
 switch_plate();
