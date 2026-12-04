@@ -10,7 +10,7 @@ BT1,1,JST-PH 2P,JST_PH_B2B-PH-K,JST,B2B-PH-K-S,0.25,Sidebar LiPo connector
 BT_PACK,1,LiPo 3.7V 800mAh,Pouch,Generic,LP502535,4.50,Small molded LiPo for detached sidebar runtime
 SW_PWR,1,SS12D00,SW_SPDT_PCM12,Taiwan Alpha,SS12D00G6,0.40,Sidebar power switch
 TFT1,1,ST7789 2.4in IPS,Display_2p4,Generic,ST7789-2.4-IPS,7.50,Color TFT
-OLED1,1,SSD1306 0.96in,OLED_0p96,Generic,SSD1306-0.96-I2C,2.20,Status OLED
+OLED1,1,SSD1305 2.23in 128x32,OLED_2p23_FPC,Waveshare,2.23inch-OLED-Module,9.50,Status OLED bar
 MAG1-MAG8,8,N52 Disc 6x3mm,MAG_D6_H3,KJ Magnetics,D42-N52,0.45,Neodymium magnets opposite polarity to keyboard
 R_DET,1,10k 1%,R_0603,Yageo,RC0603FR-0710KL,0.02,DETECT pull-up for hot-plug attach sense
 C1-C12,12,100nF 50V,C_0603,Murata,GRM188R71H104KA93D,0.05,Decoupling
