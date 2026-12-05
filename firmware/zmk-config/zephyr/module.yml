@@ -1,0 +1,6 @@
+name: neoboard
+build:
+  cmake: .
+  kconfig: Kconfig
+  settings:
+    board_root: .

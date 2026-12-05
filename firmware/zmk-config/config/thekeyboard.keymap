@@ -2,7 +2,7 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
-#include <dt-bindings/zmk/ext_power.h>
+#include <dt-bindings/zmk/backlight.h>
 
 / {
 	behaviors {
@@ -24,7 +24,8 @@
 				&kp TAB      &kp Q        &kp W        &kp E        &kp R        &kp T        &kp Y        &kp U        &kp I        &kp O        &kp P        &kp LBKT     &kp RBKT     &kp BSLH
 				&kp CAPS     &kp A        &kp S        &kp D        &kp F        &kp G        &kp H        &kp J        &kp K        &kp L        &kp SEMI     &kp SQT      &kp RET
 				&kp LSHFT    &kp Z        &kp X        &kp C        &kp V        &kp B        &kp N        &kp M        &kp COMMA    &kp DOT      &kp FSLH     &kp RSHFT
-				&kp LCTRL    &kp LGUI     &kp LALT     &kp SPACE    &kp RALT     &mo 1        &kp K_APP    &kp RCTRL
+				&kp LCTRL    &kp LGUI     &kp LALT     &kp SPACE    &kp RALT     &mo 1        &kp K_APP    &kp RCTRL    &kp C_MUTE
+				&kp LC(C)    &kp LC(V)    &kp LC(Z)    &kp LC(LS(Z)) &kp LG(LS(S)) &kp C_PP
 			>;
 			sensor-bindings = <&inc_dec_kp C_VOL_UP C_VOL_DN>;
 		};
@@ -34,9 +35,10 @@
 			bindings = <
 				&kp GRAVE    &kp F1       &kp F2       &kp F3       &kp F4       &kp F5       &kp F6       &kp F7       &kp F8       &kp F9       &kp F10      &kp F11      &kp F12      &kp DEL
 				&trans       &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4 &kp HOME     &kp PG_UP    &kp UP       &kp PG_DN    &kp PSCRN    &kp C_BRI_DN &kp C_BRI_UP &td_bt
-				&ext_power EP_TOG &out OUT_TOG &trans       &trans       &trans       &trans       &kp END      &kp LEFT     &kp DOWN     &kp RIGHT    &kp INS      &trans       &kp C_PP
+				&bl BL_TOG &out OUT_TOG &trans       &trans       &trans       &trans       &kp END      &kp LEFT     &kp DOWN     &kp RIGHT    &kp INS      &trans       &kp C_PP
 				&trans       &kp C_PREV   &kp C_PP     &kp C_NEXT   &kp C_MUTE   &bootloader  &sys_reset   &trans       &kp C_VOL_DN &kp C_VOL_UP &kp UP       &trans
-				&trans       &trans       &trans       &trans       &kp LEFT     &trans       &kp DOWN     &kp RIGHT
+				&trans       &trans       &trans       &trans       &kp LEFT     &trans       &kp DOWN     &kp RIGHT    &bl BL_TOG
+				&bl BL_DEC   &bl BL_INC   &bt BT_CLR   &out OUT_TOG &kp C_PREV   &kp C_NEXT
 			>;
 			sensor-bindings = <&inc_dec_kp C_BRI_UP C_BRI_DN>;
 		};
