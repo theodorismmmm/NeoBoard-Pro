@@ -1,0 +1,5 @@
+if(CONFIG_NEOBOARD_SIDEBAR_OLED)
+  zephyr_library()
+  zephyr_library_sources(src/sidebar_oled.c)
+  zephyr_library_include_directories(${APPLICATION_SOURCE_DIR}/include)
+endif()

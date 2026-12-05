@@ -1,0 +1,5 @@
+config NEOBOARD_SIDEBAR_OLED
+	bool "NeoBoard sidebar OLED status text"
+	default n
+	select CHARACTER_FRAMEBUFFER
+	select DISPLAY
