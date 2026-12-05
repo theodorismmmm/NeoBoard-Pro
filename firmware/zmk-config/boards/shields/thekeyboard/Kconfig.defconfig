@@ -1,7 +1,17 @@
 if SHIELD_THEKEYBOARD
 
 config ZMK_KEYBOARD_NAME
-	default "The Keyboard"
+	default "NeoBoard Pro"
+
+config ZMK_SPLIT_ROLE_CENTRAL
+	default y
+
+endif
+
+if SHIELD_THEKEYBOARD || SHIELD_THEKEYBOARD_SIDEBAR
+
+config ZMK_SPLIT
+	default y
 
 config ZMK_DISPLAY
 	default y
@@ -11,39 +21,59 @@ if ZMK_DISPLAY
 config SPI
 	default y
 
-config ZMK_DISPLAY_STATUS_SCREEN_BUILT_IN
-	default y
-
-config ZMK_WIDGET_BATTERY_STATUS
-	default y
-
-config ZMK_WIDGET_LAYER_STATUS
-	default y
-
-config ZMK_WIDGET_OUTPUT_STATUS
-	default y
-
-config ZMK_WIDGET_WPM_STATUS
+config ST7789V
 	default y
 
 config LV_Z_VDB_SIZE
-	default 64
+	default 32
 
 config LV_COLOR_16_SWAP
 	default y
 
 endif
 
-config EC11
+config ZMK_BACKLIGHT
 	default y
 
-config EC11_TRIGGER_GLOBAL_THREAD
+config PWM
+	default y
+
+config LED
+	default y
+
+config LED_PWM
+	default y
+
+config ZMK_BACKLIGHT_AUTO_OFF_IDLE
+	default y
+
+config ZMK_BACKLIGHT_BRT_START
+	default 70
+
+endif
+
+if SHIELD_THEKEYBOARD
+
+config EC11
 	default y
 
 config ZMK_BATTERY_REPORTING
 	default y
 
-config ZMK_RGB_UNDERGLOW
+endif
+
+if SHIELD_THEKEYBOARD_SIDEBAR
+
+config I2C
+	default y
+
+config SSD1306
+	default y
+
+config NEOBOARD_SIDEBAR_OLED
+	default y
+
+config ZMK_BATTERY_REPORTING
 	default n
 
 endif

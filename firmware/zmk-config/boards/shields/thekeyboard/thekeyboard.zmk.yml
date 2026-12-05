@@ -4,12 +4,12 @@ name: NeoBoard Pro 60
 type: shield
 url: https://github.com/theodorismmmm/NeoBoard-Pro
 requires:
-  - pro_micro
+  - nice_nano_v2
 features:
   - keys
   - display
   - encoder
-  - underglow
-  - studio
+  - backlight
 siblings:
   - thekeyboard
+  - thekeyboard_sidebar

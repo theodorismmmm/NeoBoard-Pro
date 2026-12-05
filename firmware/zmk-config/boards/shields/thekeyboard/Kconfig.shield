@@ -1,2 +1,5 @@
 config SHIELD_THEKEYBOARD
 	def_bool $(shields_list_contains,thekeyboard)
+
+config SHIELD_THEKEYBOARD_SIDEBAR
+	def_bool $(shields_list_contains,thekeyboard_sidebar)
